@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中正大學聯盟賽 CCUBL｜即時戰績與賽程追蹤系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#0b0f19',
+            cardSurface: '#141a29',
+            cardHover: '#1a2236',
+            borderSubtle: '#242d42',
+            eastHeader: '#1e6b34',
+            westHeader: '#b91c1c',
+            goldRank: '#f5b800',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #e2e8f0;
+      font-family: "Noto Sans TC", "Inter", system-ui, sans-serif;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #242d42; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    .cutoff-green { border-bottom: 2px dashed #22c55e !important; }
+    .cutoff-yellow { border-bottom: 2px dashed #eab308 !important; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-slate-950">
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-[#0d1322]/95 backdrop-blur-md border-b border-borderSubtle shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-md shrink-0">
+          <span class="text-xl">🏀</span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black tracking-wide text-white flex flex-wrap items-center gap-2">
+            中正大學聯盟賽 <span class="text-amber-400 font-extrabold">CCUBL</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black tracking-normal">26-27</span>
+          </h1>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mt-0.5">
+            <span id="dataStatusBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-emerald-300 font-medium">
+              已收錄 142 場真實比分 · 125 正式 / 17 贊助 · 截至 2026/12/10
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-sky-300 font-medium" title="未來可無痛升級串接 Google Sheets 雲端同步">
+              ☁️ 雲端同步：本機模式
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('ai')" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
+          <span>🤖</span> AI 截圖更新
+        </button>
+        <button onclick="openBackupModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-borderSubtle text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <span>💾</span> 備份/還原
+        </button>
+        <button onclick="openResetConfirm()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-borderSubtle hover:border-rose-700 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <span>🔄</span> 重設為 12/10 基準 (142場)
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 sm:gap-2 border-t border-borderSubtle/60 pt-1 overflow-x-auto">
+      <button id="tab-standings" onclick="switchTab('standings')" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-amber-400 text-amber-400 transition whitespace-nowrap">
+        🏆 例行賽戰績
+      </button>
+      <button id="tab-upcoming" onclick="switchTab('upcoming')" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition whitespace-nowrap">
+        🔍 後續賽程查詢
+      </button>
+      <button id="tab-schedule" onclick="switchTab('schedule')" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition whitespace-nowrap">
+        📅 賽程管理與一鍵更新
+      </button>
+      <button id="tab-ai" onclick="switchTab('ai')" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition whitespace-nowrap">
+        📸 AI 截圖辨識
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: STANDINGS ==================== -->
+    <section id="view-standings" class="space-y-5 fade-in">
+
+      <!-- Pinned "My Team" GB Dashboard -->
+      <div id="myTeamCard" class="bg-cardSurface border border-borderSubtle rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <!-- Search Bar & Legend -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+          <input
+            id="standingsSearch"
+            type="text"
+            placeholder="輸入隊名關鍵字查詢對戰紀錄..."
+            oninput="renderStandings()"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cardSurface border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+          />
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+          <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 border-b-2 border-dashed border-green-500 inline-block"></span> 前6名直接晉級</span>
+          <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 border-b-2 border-dashed border-yellow-500 inline-block"></span> 第7~10名附加賽</span>
+          <span class="flex items-center gap-1 text-amber-400">★ 點擊星號釘選「我的隊伍」</span>
+        </div>
+      </div>
+
+      <!-- Dual-Column East / West Standings -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- East Division -->
+        <div class="bg-cardSurface border border-borderSubtle rounded-2xl overflow-hidden shadow-xl flex flex-col">
+          <div class="bg-eastHeader px-4 py-3 flex items-center justify-between">
+            <div class="flex items-baseline gap-2">
+              <h2 class="text-base sm:text-lg font-black text-white tracking-wider">東 區</h2>
+              <span class="text-xs text-emerald-100/80 font-medium">16隊</span>
+            </div>
+            <span class="text-[11px] sm:text-xs text-amber-200 font-medium">— 前6名直接晉級，第7~10名晉級附加賽 —</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs text-slate-400 bg-[#0f1422] border-b border-borderSubtle">
+                <tr>
+                  <th class="py-2.5 pl-3 pr-1 w-9 text-center">#</th>
+                  <th class="py-2.5 px-1 w-7 text-center">☆</th>
+                  <th class="py-2.5 px-2">球隊</th>
+                  <th class="py-2.5 px-1.5 text-center w-10">勝</th>
+                  <th class="py-2.5 px-1.5 text-center w-10">負</th>
+                  <th class="py-2.5 px-1.5 text-center w-14">勝率</th>
+                  <th class="py-2.5 pl-1.5 pr-3 text-right w-14">勝差</th>
+                </tr>
+              </thead>
+              <tbody id="eastTableBody" class="divide-y divide-borderSubtle/50">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- West Division -->
+        <div class="bg-cardSurface border border-borderSubtle rounded-2xl overflow-hidden shadow-xl flex flex-col">
+          <div class="bg-westHeader px-4 py-3 flex items-center justify-between">
+            <div class="flex items-baseline gap-2">
+              <h2 class="text-base sm:text-lg font-black text-white tracking-wider">西 區</h2>
+              <span class="text-xs text-rose-100/80 font-medium">15隊</span>
+            </div>
+            <span class="text-[11px] sm:text-xs text-amber-200 font-medium">— 前6名直接晉級，第7~10名晉級附加賽 —</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs text-slate-400 bg-[#0f1422] border-b border-borderSubtle">
+                <tr>
+                  <th class="py-2.5 pl-3 pr-1 w-9 text-center">#</th>
+                  <th class="py-2.5 px-1 w-7 text-center">☆</th>
+                  <th class="py-2.5 px-2">球隊</th>
+                  <th class="py-2.5 px-1.5 text-center w-10">勝</th>
+                  <th class="py-2.5 px-1.5 text-center w-10">負</th>
+                  <th class="py-2.5 px-1.5 text-center w-14">勝率</th>
+                  <th class="py-2.5 pl-1.5 pr-3 text-right w-14">勝差</th>
+                </tr>
+              </thead>
+              <tbody id="westTableBody" class="divide-y divide-borderSubtle/50">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: UPCOMING SCHEDULE QUERY ==================== -->
+    <section id="view-upcoming" class="hidden space-y-4 fade-in">
+      <!-- Filter Bar -->
+      <div class="bg-cardSurface border border-borderSubtle rounded-2xl p-4 space-y-3.5 shadow-lg">
+        <!-- Time Range Quick Pills -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setUpcomingRange('future')" id="urange-future" class="urange-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            📆 全部後續 (12/10起)
+          </button>
+          <button onclick="setUpcomingRange('today')" id="urange-today" class="urange-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            🔥 今日賽程 (12/10)
+          </button>
+          <button onclick="setUpcomingRange('dec')" id="urange-dec" class="urange-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            🎄 本週與下週 (12月)
+          </button>
+          <button onclick="setUpcomingRange('spring')" id="urange-spring" class="urange-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            🌸 寒假後 (2~3月)
+          </button>
+          <button onclick="setUpcomingRange('makeup')" id="urange-makeup" class="urange-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            ⏳ 先前未登錄/補賽 (12/10前)
+          </button>
+        </div>
+
+        <!-- Team / Division / Sponsor Filters -->
+        <div class="flex flex-wrap items-center gap-3 pt-2.5 border-t border-borderSubtle/60">
+          <div class="flex items-center gap-2">
+            <label for="upcomingTeamFilter" class="text-xs text-slate-400">隊伍：</label>
+            <select id="upcomingTeamFilter" onchange="renderUpcoming()" class="bg-[#0f1422] border border-borderSubtle rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+              <option value="">全部隊伍</option>
+            </select>
+            <button onclick="applyPinnedToUpcoming()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold transition whitespace-nowrap">
+              ★ 帶入我的隊伍
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="upcomingDivFilter" class="text-xs text-slate-400">分區：</label>
+            <select id="upcomingDivFilter" onchange="renderUpcoming()" class="bg-[#0f1422] border border-borderSubtle rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+              <option value="">全聯盟</option>
+              <option value="E">東區</option>
+              <option value="W">西區</option>
+            </select>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="upcomingShowSponsor" type="checkbox" checked onchange="renderUpcoming()" class="rounded accent-purple-500 w-4 h-4" />
+            <span>顯示贊助商友誼賽（頂捷／大林）</span>
+          </label>
+
+          <div class="ml-auto text-xs text-slate-400">
+            符合 <span id="upcomingCount" class="text-amber-400 font-bold">0</span> 場未賽賽程
+          </div>
+        </div>
+      </div>
+
+      <!-- SOS (Strength of Schedule) Analysis Card (Visible when a specific official team is selected) -->
+      <div id="upcomingSosCard" class="hidden bg-cardSurface border border-indigo-500/40 rounded-2xl p-4 shadow-xl">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Grouped Upcoming Schedule List -->
+      <div id="upcomingList" class="space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SCHEDULE & 1-CLICK UPDATE ==================== -->
+    <section id="view-schedule" class="hidden space-y-4 fade-in">
+      <!-- Filter Bar -->
+      <div class="bg-cardSurface border border-borderSubtle rounded-2xl p-4 space-y-3 shadow-lg">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- Status Filter Chips -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setScheduleStatus('unplayed')" id="chip-unplayed" class="sched-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              🔥 未開賽 (預設)
+            </button>
+            <button onclick="setScheduleStatus('completed')" id="chip-completed" class="sched-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              ✅ 已完賽
+            </button>
+            <button onclick="setScheduleStatus('all')" id="chip-all" class="sched-chip px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              📋 全部場次
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="hideSponsorToggle" type="checkbox" onchange="renderSchedule()" class="rounded accent-amber-500 w-4 h-4" />
+              <span>隱藏贊助商友誼賽</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Dropdown Filters -->
+        <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-borderSubtle/60">
+          <div class="flex items-center gap-2">
+            <label for="weekFilter" class="text-xs text-slate-400">週次：</label>
+            <select id="weekFilter" onchange="renderSchedule()" class="bg-[#0f1422] border border-borderSubtle rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+              <option value="">全部週次</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="teamFilter" class="text-xs text-slate-400">隊伍：</label>
+            <select id="teamFilter" onchange="renderSchedule()" class="bg-[#0f1422] border border-borderSubtle rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-amber-400">
+              <option value="">全部隊伍</option>
+            </select>
+          </div>
+          <div class="ml-auto text-xs text-slate-400">
+            顯示 <span id="scheduleCount" class="text-amber-400 font-bold">0</span> 場比賽｜點擊隊名或輸入比分即刻重算戰績
+          </div>
+        </div>
+      </div>
+
+      <!-- Schedule List -->
+      <div id="scheduleList" class="space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AI SCREENSHOT PARSER ==================== -->
+    <section id="view-ai" class="hidden space-y-5 fade-in">
+      <div class="bg-cardSurface border border-borderSubtle rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black text-white flex items-center gap-2">
+              <span>🤖</span> AI 截圖辨識更新（IG 戰報專用）
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">
+              直接在此頁面按 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono">Ctrl + V</kbd> 貼上 IG 貼文／限動截圖，或拖曳上傳圖片。AI 會自動辨識隊名、比分與得分球員，並自動對應未開賽場次。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleApiKeyInput()" class="text-xs text-slate-400 hover:text-amber-400 underline transition">
+              ⚙️ 自訂 API Key（自行佈署用）
+            </button>
+          </div>
+        </div>
+
+        <div id="apiKeyPanel" class="hidden bg-[#0f1422] border border-borderSubtle rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <label class="text-xs text-slate-300 shrink-0">Gemini API Key：</label>
+          <input id="customApiKeyInput" type="password" placeholder="留空則使用環境預設金鑰；上傳 GitHub Pages 後請填入免費 API Key" class="flex-1 w-full bg-cardSurface border border-borderSubtle rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:text-indigo-300 underline">免費申請 ↗</a>
+            <button onclick="saveCustomApiKey()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">儲存</button>
+          </div>
+        </div>
+
+        <!-- Upload / Drop Zone -->
+        <div
+          id="dropZone"
+          onclick="document.getElementById('aiFileInput').click()"
+          class="border-2 border-dashed border-slate-600 hover:border-indigo-400 bg-[#0f1422]/80 rounded-2xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center gap-3"
+        >
+          <input id="aiFileInput" type="file" accept="image/*" class="hidden" onchange="handleImageFile(this.files[0])" />
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-3xl">
+            📸
+          </div>
+          <div>
+            <p class="text-sm font-bold text-slate-200">點擊上傳、拖曳圖片，或直接按 <span class="text-amber-400">Ctrl + V</span> 貼上截圖</p>
+            <p class="text-xs text-slate-500 mt-1">支援 PNG / JPG / WEBP 格式（可辨識單場或多場戰報與球員得分）</p>
+          </div>
+        </div>
+
+        <!-- Image Preview & Parse Action -->
+        <div id="aiPreviewContainer" class="hidden grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-2">
+          <div class="md:col-span-5 bg-[#0f1422] border border-borderSubtle rounded-xl p-3 flex flex-col items-center gap-3">
+            <img id="aiPreviewImg" src="" alt="截圖預覽" class="max-h-72 rounded-lg object-contain border border-slate-700" />
+            <div class="flex items-center gap-2 w-full">
+              <button id="aiParseBtn" onclick="runAiRecognition()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow flex items-center justify-center gap-2">
+                <span>✨</span> 開始 AI 辨識戰績
+              </button>
+              <button onclick="clearAiImage()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">
+                清除
+              </button>
+            </div>
+          </div>
+
+          <!-- Parsed Results Verification Panel -->
+          <div class="md:col-span-7 bg-[#0f1422] border border-borderSubtle rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">辨識結果核對清單</h3>
+              <button onclick="addEmptyAiRow()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-borderSubtle">
+                ＋ 手動補列
+              </button>
+            </div>
+
+            <div id="aiLoadingState" class="hidden py-10 text-center space-y-2">
+              <div class="inline-block w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-sm text-indigo-300 font-medium">正在透過 Gemini AI 辨識隊名、比分與得分亮點...</p>
+            </div>
+
+            <div id="aiParsedList" class="space-y-2.5">
+              <p class="text-xs text-slate-500 py-6 text-center">請點擊左側「開始 AI 辨識戰績」按鈕，結果將顯示於此供您確認修改。</p>
+            </div>
+
+            <div id="aiApplyBar" class="hidden pt-3 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-slate-400">勾選的場次將自動配對賽程並即時重算戰績表</span>
+              <button onclick="applyAiResults()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-lg">
+                ✅ 確認套用至戰績表
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-borderSubtle/60 py-4 text-center text-xs text-slate-500">
+    中正大學聯盟賽 CCUBL 即時戰績與賽程追蹤系統｜100% 真實比分動態計算 · 支援 JSON 備份與 AI 截圖更新
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Team Detail Modal -->
+  <div id="teamModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeTeamModal()">
+    <div class="bg-cardSurface border border-borderSubtle rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+      <div id="teamModalHeader" class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between bg-[#0f1422]">
+        <!-- Filled by JS -->
+      </div>
+      <div id="teamModalBody" class="p-5 overflow-y-auto space-y-5">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeBackupModal()">
+    <div class="bg-cardSurface border border-borderSubtle rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <h3 class="text-base font-bold text-white">💾 備份與還原資料</h3>
+        <button onclick="closeBackupModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        你可以將目前所有已登錄的比分與釘選設定匯出成 <code class="text-amber-400">.json</code> 檔案傳給隊友，隊友匯入後即可同步看到最新戰績與勝差。
+      </p>
+      <div class="space-y-2.5">
+        <button onclick="exportBackup()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+          <span>⬇️</span> 匯出目前戰績備份 (.json)
+        </button>
+        <label class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-borderSubtle text-slate-200 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>⬆️</span> 匯入備份檔 (.json)
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(this.files[0])" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeResetConfirm()">
+    <div class="bg-cardSurface border border-borderSubtle rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl fade-in">
+      <h3 class="text-base font-bold text-rose-400">🔄 重設為 12/10 基準 (142場)？</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        這將會清除你在本機手動修改或新增的戰績，並恢復成內建的 142 場真實比分基準（125 正式 / 17 贊助，釘選隊伍會保留）。
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetConfirm()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">取消</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">確定重設</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Score Entry Modal (for Upcoming Schedule Query) -->
+  <div id="quickScoreModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeQuickScoreModal()">
+    <div class="bg-cardSurface border border-borderSubtle rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">✏️ 快速登錄賽果</h3>
+          <p id="qsMeta" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeQuickScoreModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="grid grid-cols-11 gap-2 items-center">
+        <div class="col-span-5 text-center space-y-1.5">
+          <div id="qsTeam1Label" class="text-sm font-bold text-white truncate"></div>
+          <input id="qsScore1" type="number" min="0" placeholder="得分" class="w-full py-2 text-center text-base font-mono font-bold rounded-xl bg-[#0f1422] border border-borderSubtle text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div class="col-span-1 text-center text-slate-500 font-black text-lg">:</div>
+        <div class="col-span-5 text-center space-y-1.5">
+          <div id="qsTeam2Label" class="text-sm font-bold text-white truncate"></div>
+          <input id="qsScore2" type="number" min="0" placeholder="得分" class="w-full py-2 text-center text-base font-mono font-bold rounded-xl bg-[#0f1422] border border-borderSubtle text-white focus:outline-none focus:border-amber-400" />
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <label for="qsNote" class="text-xs text-slate-400">重點得分球員 / 備註（選填）：</label>
+        <input id="qsNote" type="text" placeholder="例：吳彥杰(24)、李科宏(18)" class="w-full bg-[#0f1422] border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeQuickScoreModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">取消</button>
+        <button onclick="saveQuickScore()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">✅ 儲存並重算戰績</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 border border-emerald-500/60 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2.5">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg"></span>
+  </div>
+
+<script>
+// ============================================================================
+// 1. DIVISIONS, TEAMS, COMPLETE 256-GAME SCHEDULE & 142 REAL RESULTS
+// ============================================================================
+const EAST_TEAMS = [
+  '中正機械所A','中正機械A','中正通訊','中正經濟','中正物理','南華社會','中正勞工','中正化生',
+  '中正財金','中正政傳','中正企管A','中正化工','中正法律B','嘉大數中','嘉大特輔','中正資工B'
+];
+const WEST_TEAMS = [
+  '中正法律A','中正資工A','嘉大體育','中正數學','中正資管','南華資外','中正機械所B','中正外文',
+  '中正電機','中正生醫','中正會資','中正機械B','中正僑聯','中正企管B','中正成心'
+];
+const SPONSOR_TEAMS = ['頂捷(贊助)', '大林(贊助)'];
+const OFFICIAL_TEAMS = [...EAST_TEAMS, ...WEST_TEAMS];
+const ALL_TEAMS = [...OFFICIAL_TEAMS, ...SPONSOR_TEAMS];
+
+// Complete 256-game schedule: [id, week, iso_date, date_label, time, t1, t2, is_sponsor]
+const RAW_SCHEDULE = [
+  ["G001","第1週","2026-10-05","10月5日(一)","19:00~19:50","中正企管A","中正資工B",0],
+  ["G002","第1週","2026-10-06","10月6日(二)","19:00~19:50","中正勞工","中正化工",0],
+  ["G003","第1週","2026-10-07","10月7日(三)","19:00~19:50","嘉大數中","中正物理",0],
+  ["G004","第1週","2026-10-08","10月8日(四)","19:00~19:50","中正法律A","中正外文",0],
+  ["G005","第1週","2026-10-05","10月5日(一)","20:00~20:50","中正物理","中正化生",0],
+  ["G006","第1週","2026-10-06","10月6日(二)","20:00~20:50","中正機械所B","中正僑聯",0],
+  ["G007","第1週","2026-10-07","10月7日(三)","20:00~20:50","頂捷(贊助)","中正化生",1],
+  ["G008","第1週","2026-10-08","10月8日(四)","20:00~20:50","中正資工B","中正經濟",0],
+  ["G009","第1週","2026-10-05","10月5日(一)","21:00~21:50","頂捷(贊助)","中正機械所A",1],
+  ["G010","第1週","2026-10-06","10月6日(二)","21:00~21:50","嘉大體育","中正數學",0],
+  ["G011","第1週","2026-10-07","10月7日(三)","21:00~21:50","南華資外","中正生醫",0],
+  ["G012","第1週","2026-10-08","10月8日(四)","21:00~21:50","中正機械B","中正會資",0],
+  ["G013","第1週","2026-10-05","10月5日(一)","22:00~22:50","南華社會","中正財金",0],
+  ["G014","第1週","2026-10-06","10月6日(二)","22:00~22:50","中正資工A","中正電機",0],
+  ["G015","第1週","2026-10-07","10月7日(三)","22:00~22:50","南華社會","中正機械所A",0],
+  ["G016","第1週","2026-10-08","10月8日(四)","22:00~22:50","中正勞工","中正財金",0],
+  ["G017","第2週","2026-10-12","10月12日(一)","19:00~19:50","嘉大體育","中正法律A",0],
+  ["G018","第2週","2026-10-13","10月13日(二)","19:00~19:50","中正機械B","中正僑聯",0],
+  ["G019","第2週","2026-10-14","10月14日(三)","19:00~19:50","頂捷(贊助)","中正物理",1],
+  ["G020","第2週","2026-10-15","10月15日(四)","19:00~19:50","中正機械所A","中正勞工",0],
+  ["G021","第2週","2026-10-12","10月12日(一)","20:00~20:50","頂捷(贊助)","中正資工B",1],
+  ["G022","第2週","2026-10-13","10月13日(二)","20:00~20:50","中正企管A","中正政傳",0],
+  ["G023","第2週","2026-10-14","10月14日(三)","20:00~20:50","大林(贊助)","中正法律A",1],
+  ["G024","第2週","2026-10-15","10月15日(四)","20:00~20:50","中正成心","中正數學",0],
+  ["G025","第2週","2026-10-12","10月12日(一)","21:00~21:50","中正機械所B","中正數學",0],
+  ["G026","第2週","2026-10-13","10月13日(二)","21:00~21:50","嘉大數中","中正機械所A",0],
+  ["G027","第2週","2026-10-14","10月14日(三)","21:00~21:50","中正通訊","中正經濟",0],
+  ["G028","第2週","2026-10-15","10月15日(四)","21:00~21:50","南華資外","中正僑聯",0],
+  ["G029","第2週","2026-10-12","10月12日(一)","22:00~22:50","嘉大特輔","中正化工",0],
+  ["G030","第2週","2026-10-13","10月13日(二)","22:00~22:50","中正會資","中正生醫",0],
+  ["G031","第2週","2026-10-14","10月14日(三)","22:00~22:50","南華社會","中正機械A",0],
+  ["G032","第2週","2026-10-15","10月15日(四)","22:00~22:50","中正資工B","中正財金",0],
+  ["G033","第3週","2026-10-18","10月18日(日)","19:00~19:50","中正生醫","中正外文",0],
+  ["G034","第3週","2026-10-18","10月18日(日)","20:00~20:50","大林(贊助)","中正機械所B",1],
+  ["G035","第3週","2026-10-18","10月18日(日)","21:00~21:50","中正資工B","中正化生",0],
+  ["G036","第3週","2026-10-18","10月18日(日)","22:00~22:50","嘉大體育","中正僑聯",0],
+  ["G037","第4週","2026-10-25","10月25日(日)","19:00~19:50","中正電機","中正外文",0],
+  ["G038","第4週","2026-10-26","10月26日(一)","19:00~19:50","中正物理","中正法律B",0],
+  ["G039","第4週","2026-10-27","10月27日(二)","19:00~19:50","中正機械所B","中正生醫",0],
+  ["G040","第4週","2026-10-28","10月28日(三)","19:00~19:50","中正通訊","中正勞工",0],
+  ["G041","第4週","2026-10-29","10月29日(四)","19:00~19:50","中正機械A","中正經濟",0],
+  ["G042","第4週","2026-10-25","10月25日(日)","20:00~20:50","南華社會","中正勞工",0],
+  ["G043","第4週","2026-10-26","10月26日(一)","20:00~20:50","中正機械A","中正政傳",0],
+  ["G044","第4週","2026-10-27","10月27日(二)","20:00~20:50","頂捷(贊助)","嘉大特輔",1],
+  ["G045","第4週","2026-10-28","10月28日(三)","20:00~20:50","中正僑聯","中正外文",0],
+  ["G046","第4週","2026-10-29","10月29日(四)","20:00~20:50","大林(贊助)","中正生醫",1],
+  ["G047","第4週","2026-10-25","10月25日(日)","21:00~21:50","南華資外","中正資工A",0],
+  ["G048","第4週","2026-10-26","10月26日(一)","21:00~21:50","中正法律A","中正會資",0],
+  ["G049","第4週","2026-10-27","10月27日(二)","21:00~21:50","嘉大體育","南華資外",0],
+  ["G050","第4週","2026-10-28","10月28日(三)","21:00~21:50","中正企管A","中正物理",0],
+  ["G051","第4週","2026-10-29","10月29日(四)","21:00~21:50","中正機械B","中正法律A",0],
+  ["G052","第4週","2026-10-25","10月25日(日)","22:00~22:50","中正機械B","中正機械所B",0],
+  ["G053","第4週","2026-10-26","10月26日(一)","22:00~22:50","中正化生","中正財金",0],
+  ["G054","第4週","2026-10-27","10月27日(二)","22:00~22:50","中正機械所A","中正經濟",0],
+  ["G055","第4週","2026-10-28","10月28日(三)","22:00~22:50","嘉大數中","中正政傳",0],
+  ["G056","第4週","2026-10-29","10月29日(四)","22:00~22:50","中正機械所A","中正法律B",0],
+  ["G057","第5週","2026-11-01","11月1日(日)","19:00~19:50","中正化工","中正財金",0],
+  ["G058","第5週","2026-11-01","11月1日(日)","20:00~20:50","中正資工B","中正勞工",0],
+  ["G059","第5週","2026-11-01","11月1日(日)","21:00~21:50","嘉大特輔","中正經濟",0],
+  ["G060","第5週","2026-11-01","11月1日(日)","22:00~22:50","中正企管B","中正外文",0],
+  ["G061","第6週","2026-11-09","11月9日(一)","19:00~19:50","中正成心","中正僑聯",0],
+  ["G062","第6週","2026-11-10","11月10日(二)","19:00~19:50","中正機械所B","中正外文",0],
+  ["G063","第6週","2026-11-11","11月11日(三)","19:00~19:50","中正數學","中正生醫",0],
+  ["G064","第6週","2026-11-12","11月12日(四)","19:00~19:50","中正機械所B","中正資管",0],
+  ["G065","第6週","2026-11-09","11月9日(一)","20:00~20:50","嘉大特輔","中正企管A",0],
+  ["G066","第6週","2026-11-10","11月10日(二)","20:00~20:50","嘉大數中","中正資工B",0],
+  ["G067","第6週","2026-11-11","11月11日(三)","20:00~20:50","頂捷(贊助)","中正化工",1],
+  ["G068","第6週","2026-11-12","11月12日(四)","20:00~20:50","南華社會","中正經濟",0],
+  ["G069","第6週","2026-11-09","11月9日(一)","21:00~21:50","頂捷(贊助)","南華社會",1],
+  ["G070","第6週","2026-11-10","11月10日(二)","21:00~21:50","南華資外","中正企管B",0],
+  ["G071","第6週","2026-11-11","11月11日(三)","21:00~21:50","大林(贊助)","中正資工A",1],
+  ["G072","第6週","2026-11-12","11月12日(四)","21:00~21:50","中正通訊","中正法律B",0],
+  ["G073","第6週","2026-11-09","11月9日(一)","22:00~22:50","中正機械A","中正化工",0],
+  ["G074","第6週","2026-11-10","11月10日(二)","22:00~22:50","中正經濟","中正政傳",0],
+  ["G075","第6週","2026-11-11","11月11日(三)","22:00~22:50","中正法律A","中正僑聯",0],
+  ["G076","第6週","2026-11-12","11月12日(四)","22:00~22:50","嘉大體育","中正會資",0],
+  ["G077","第7週","2026-11-15","11月15日(日)","19:00~19:50","中正經濟","中正財金",0],
+  ["G078","第7週","2026-11-16","11月16日(一)","19:00~19:50","中正資工B","中正機械A",0],
+  ["G079","第7週","2026-11-17","11月17日(二)","19:00~19:50","中正機械所B","中正電機",0],
+  ["G080","第7週","2026-11-18","11月18日(三)","19:00~19:50","嘉大數中","南華社會",0],
+  ["G081","第7週","2026-11-19","11月19日(四)","19:00~19:50","中正通訊","中正物理",0],
+  ["G082","第7週","2026-11-15","11月15日(日)","20:00~20:50","中正機械所B","中正資工A",0],
+  ["G083","第7週","2026-11-16","11月16日(一)","20:00~20:50","頂捷(贊助)","中正政傳",1],
+  ["G084","第7週","2026-11-17","11月17日(二)","20:00~20:50","中正機械B","中正生醫",0],
+  ["G085","第7週","2026-11-18","11月18日(三)","20:00~20:50","中正資管","中正外文",0],
+  ["G086","第7週","2026-11-19","11月19日(四)","20:00~20:50","大林(贊助)","中正會資",1],
+  ["G087","第7週","2026-11-15","11月15日(日)","21:00~21:50","南華社會","中正化工",0],
+  ["G088","第7週","2026-11-16","11月16日(一)","21:00~21:50","嘉大特輔","中正化生",0],
+  ["G089","第7週","2026-11-17","11月17日(二)","21:00~21:50","中正法律A","中正數學",0],
+  ["G090","第7週","2026-11-18","11月18日(三)","21:00~21:50","中正機械所A","中正政傳",0],
+  ["G091","第7週","2026-11-19","11月19日(四)","21:00~21:50","中正化工","中正經濟",0],
+  ["G092","第7週","2026-11-15","11月15日(日)","22:00~22:50","中正機械所A","中正通訊",0],
+  ["G093","第7週","2026-11-16","11月16日(一)","22:00~22:50","南華資外","中正外文",0],
+  ["G094","第7週","2026-11-17","11月17日(二)","22:00~22:50","嘉大體育","中正資工A",0],
+  ["G095","第7週","2026-11-18","11月18日(三)","22:00~22:50","中正機械A","中正勞工",0],
+  ["G096","第7週","2026-11-19","11月19日(四)","22:00~22:50","中正機械B","中正成心",0],
+  ["G097","第8週","2026-11-22","11月22日(日)","19:00~19:50","中正資工A","中正成心",0],
+  ["G098","第8週","2026-11-23","11月23日(一)","19:00~19:50","嘉大體育","中正生醫",0],
+  ["G099","第8週","2026-11-24","11月24日(二)","19:00~19:50","嘉大特輔","中正機械所A",0],
+  ["G100","第8週","2026-11-25","11月25日(三)","19:00~19:50","中正通訊","中正政傳",0],
+  ["G101","第8週","2026-11-26","11月26日(四)","19:00~19:50","中正物理","中正經濟",0],
+  ["G102","第8週","2026-11-22","11月22日(日)","20:00~20:50","嘉大數中","中正化生",0],
+  ["G103","第8週","2026-11-23","11月23日(一)","20:00~20:50","中正機械A","中正物理",0],
+  ["G104","第8週","2026-11-24","11月24日(二)","20:00~20:50","中正勞工","中正法律B",0],
+  ["G105","第8週","2026-11-25","11月25日(三)","20:00~20:50","中正生醫","中正資管",0],
+  ["G106","第8週","2026-11-26","11月26日(四)","20:00~20:50","中正法律A","中正成心",0],
+  ["G107","第8週","2026-11-22","11月22日(日)","21:00~21:50","中正電機","中正會資",0],
+  ["G108","第8週","2026-11-23","11月23日(一)","21:00~21:50","頂捷(贊助)","中正通訊",1],
+  ["G109","第8週","2026-11-24","11月24日(二)","21:00~21:50","中正數學","中正會資",0],
+  ["G110","第8週","2026-11-25","11月25日(三)","21:00~21:50","頂捷(贊助)","嘉大數中",1],
+  ["G111","第8週","2026-11-26","11月26日(四)","21:00~21:50","中正機械B","中正電機",0],
+  ["G112","第8週","2026-11-22","11月22日(日)","22:00~22:50","中正企管A","中正法律B",0],
+  ["G113","第8週","2026-11-23","11月23日(一)","22:00~22:50","南華資外","中正機械所B",0],
+  ["G114","第8週","2026-11-24","11月24日(二)","22:00~22:50","中正機械B","中正外文",0],
+  ["G115","第8週","2026-11-25","11月25日(三)","22:00~22:50","中正企管B","中正機械所B",0],
+  ["G116","第8週","2026-11-26","11月26日(四)","22:00~22:50","中正機械所A","中正財金",0],
+  ["G117","第9週","2026-11-29","11月29日(日)","19:00~19:50","嘉大特輔","中正財金",0],
+  ["G118","第9週","2026-11-30","11月30日(一)","19:00~19:50","中正機械所A","中正機械A",0],
+  ["G119","第9週","2026-12-01","12月1日(二)","19:00~19:50","嘉大數中","中正法律B",0],
+  ["G120","第9週","2026-12-02","12月2日(三)","19:00~19:50","中正機械所A","中正物理",0],
+  ["G121","第9週","2026-12-03","12月3日(四)","19:00~19:50","中正企管B","中正成心",0],
+  ["G122","第9週","2026-11-29","11月29日(日)","20:00~20:50","大林(贊助)","中正數學",1],
+  ["G123","第9週","2026-11-30","11月30日(一)","20:00~20:50","中正通訊","中正化工",0],
+  ["G124","第9週","2026-12-01","12月1日(二)","20:00~20:50","大林(贊助)","中正資管",1],
+  ["G125","第9週","2026-12-02","12月2日(三)","20:00~20:50","中正資工A","中正僑聯",0],
+  ["G126","第9週","2026-12-03","12月3日(四)","20:00~20:50","中正化工","中正政傳",0],
+  ["G127","第9週","2026-11-29","11月29日(日)","21:00~21:50","中正會資","中正僑聯",0],
+  ["G128","第9週","2026-11-30","11月30日(一)","21:00~21:50","南華社會","中正物理",0],
+  ["G129","第9週","2026-12-01","12月1日(二)","21:00~21:50","南華資外","中正數學",0],
+  ["G130","第9週","2026-12-02","12月2日(三)","21:00~21:50","中正企管A","中正通訊",0],
+  ["G131","第9週","2026-12-03","12月3日(四)","21:00~21:50","嘉大數中","中正經濟",0],
+  ["G132","第9週","2026-11-29","11月29日(日)","22:00~22:50","中正機械所B","中正法律A",0],
+  ["G133","第9週","2026-11-30","11月30日(一)","22:00~22:50","中正企管A","中正經濟",0],
+  ["G134","第9週","2026-12-01","12月1日(二)","22:00~22:50","中正資工B","中正政傳",0],
+  ["G135","第9週","2026-12-02","12月2日(三)","22:00~22:50","嘉大體育","中正機械所B",0],
+  ["G136","第9週","2026-12-03","12月3日(四)","22:00~22:50","中正法律B","中正財金",0],
+  ["G137","第10週","2026-12-06","12月6日(日)","19:00~19:50","南華社會","中正化生",0],
+  ["G138","第10週","2026-12-07","12月7日(一)","19:00~19:50","頂捷(贊助)","中正法律B",1],
+  ["G139","第10週","2026-12-08","12月8日(二)","19:00~19:50","中正成心","中正生醫",0],
+  ["G140","第10週","2026-12-09","12月9日(三)","19:00~19:50","中正法律A","中正資管",0],
+  ["G141","第10週","2026-12-10","12月10日(四)","19:00~19:50","中正企管A","中正化工",0],
+  ["G142","第10週","2026-12-06","12月6日(日)","20:00~20:50","嘉大特輔","中正資工B",0],
+  ["G143","第10週","2026-12-07","12月7日(一)","20:00~20:50","中正物理","中正政傳",0],
+  ["G144","第10週","2026-12-08","12月8日(二)","20:00~20:50","中正機械所B","中正會資",0],
+  ["G145","第10週","2026-12-09","12月9日(三)","20:00~20:50","嘉大體育","中正電機",0],
+  ["G146","第10週","2026-12-10","12月10日(四)","20:00~20:50","中正機械所A","中正化生",0],
+  ["G147","第10週","2026-12-06","12月6日(日)","21:00~21:50","南華資外","中正成心",0],
+  ["G148","第10週","2026-12-07","12月7日(一)","21:00~21:50","中正資工A","中正資管",0],
+  ["G149","第10週","2026-12-08","12月8日(二)","21:00~21:50","中正機械所A","中正資工B",0],
+  ["G150","第10週","2026-12-09","12月9日(三)","21:00~21:50","中正企管B","中正僑聯",0],
+  ["G151","第10週","2026-12-10","12月10日(四)","21:00~21:50","南華資外","中正機械B",0],
+  ["G152","第10週","2026-12-06","12月6日(日)","22:00~22:50","中正通訊","中正機械A",0],
+  ["G153","第10週","2026-12-07","12月7日(一)","22:00~22:50","中正企管B","中正法律A",0],
+  ["G154","第10週","2026-12-08","12月8日(二)","22:00~22:50","中正數學","中正外文",0],
+  ["G155","第10週","2026-12-09","12月9日(三)","22:00~22:50","嘉大特輔","南華社會",0],
+  ["G156","第10週","2026-12-10","12月10日(四)","22:00~22:50","中正資工A","中正會資",0],
+  ["G157","第11週","2026-12-13","12月13日(日)","19:00~19:50","中正成心","中正外文",0],
+  ["G158","第11週","2026-12-14","12月14日(一)","19:00~19:50","中正資工A","中正法律A",0],
+  ["G159","第11週","2026-12-15","12月15日(二)","19:00~19:50","中正電機","中正僑聯",0],
+  ["G160","第11週","2026-12-16","12月16日(三)","19:00~19:50","嘉大體育","中正機械B",0],
+  ["G161","第11週","2026-12-17","12月17日(四)","19:00~19:50","中正機械所A","中正化工",0],
+  ["G162","第11週","2026-12-13","12月13日(日)","20:00~20:50","大林(贊助)","嘉大體育",1],
+  ["G163","第11週","2026-12-14","12月14日(一)","20:00~20:50","中正化生","中正政傳",0],
+  ["G164","第11週","2026-12-15","12月15日(二)","20:00~20:50","中正數學","中正資管",0],
+  ["G165","第11週","2026-12-16","12月16日(三)","20:00~20:50","中正企管B","中正資工A",0],
+  ["G166","第11週","2026-12-17","12月17日(四)","20:00~20:50","中正機械A","中正化生",0],
+  ["G167","第11週","2026-12-13","12月13日(日)","21:00~21:50","中正企管B","中正生醫",0],
+  ["G168","第11週","2026-12-14","12月14日(一)","21:00~21:50","嘉大特輔","中正勞工",0],
+  ["G169","第11週","2026-12-15","12月15日(二)","21:00~21:50","中正機械所B","中正成心",0],
+  ["G170","第11週","2026-12-16","12月16日(三)","21:00~21:50","中正經濟","中正法律B",0],
+  ["G171","第11週","2026-12-17","12月17日(四)","21:00~21:50","中正電機","中正資管",0],
+  ["G172","第11週","2026-12-13","12月13日(日)","22:00~22:50","中正機械A","中正法律B",0],
+  ["G173","第11週","2026-12-14","12月14日(一)","22:00~22:50","中正通訊","中正資工B",0],
+  ["G174","第11週","2026-12-15","12月15日(二)","22:00~22:50","中正機械所A","中正企管A",0],
+  ["G175","第11週","2026-12-16","12月16日(三)","22:00~22:50","嘉大數中","中正通訊",0],
+  ["G176","第11週","2026-12-17","12月17日(四)","22:00~22:50","中正企管A","中正財金",0],
+  ["G177","第21週","2027-02-23","2月23日(二)","19:00~19:50","中正資工B","中正化工",0],
+  ["G178","第21週","2027-02-24","2月24日(三)","19:00~19:50","頂捷(贊助)","中正企管A",1],
+  ["G179","第21週","2027-02-25","2月25日(四)","19:00~19:50","中正物理","中正勞工",0],
+  ["G180","第21週","2027-02-23","2月23日(二)","20:00~20:50","中正企管B","中正機械B",0],
+  ["G181","第21週","2027-02-24","2月24日(三)","20:00~20:50","南華社會","中正政傳",0],
+  ["G182","第21週","2027-02-25","2月25日(四)","20:00~20:50","中正法律A","中正生醫",0],
+  ["G183","第21週","2027-02-23","2月23日(二)","21:00~21:50","大林(贊助)","中正電機",1],
+  ["G184","第21週","2027-02-24","2月24日(三)","21:00~21:50","中正通訊","中正化生",0],
+  ["G185","第21週","2027-02-25","2月25日(四)","21:00~21:50","南華資外","中正會資",0],
+  ["G186","第21週","2027-02-23","2月23日(二)","22:00~22:50","嘉大體育","中正外文",0],
+  ["G187","第21週","2027-02-24","2月24日(三)","22:00~22:50","嘉大特輔","中正機械A",0],
+  ["G188","第21週","2027-02-25","2月25日(四)","22:00~22:50","中正電機","中正成心",0],
+  ["G189","第22週","2027-02-28","2月28日(日)","19:00~19:50","頂捷(贊助)","中正經濟",1],
+  ["G190","第22週","2027-03-01","3月1日(一)","19:00~19:50","中正成心","中正資管",0],
+  ["G191","第22週","2027-03-02","3月2日(二)","19:00~19:50","嘉大特輔","中正法律B",0],
+  ["G192","第22週","2027-03-03","3月3日(三)","19:00~19:50","中正企管B","中正數學",0],
+  ["G193","第22週","2027-03-04","3月4日(四)","19:00~19:50","中正法律A","中正電機",0],
+  ["G194","第22週","2027-02-28","2月28日(日)","20:00~20:50","嘉大體育","中正企管B",0],
+  ["G195","第22週","2027-03-01","3月1日(一)","20:00~20:50","大林(贊助)","中正機械B",1],
+  ["G196","第22週","2027-03-02","3月2日(二)","20:00~20:50","中正勞工","中正經濟",0],
+  ["G197","第22週","2027-03-03","3月3日(三)","20:00~20:50","大林(贊助)","中正成心",1],
+  ["G198","第22週","2027-03-04","3月4日(四)","20:00~20:50","中正企管A","中正化生",0],
+  ["G199","第22週","2027-02-28","2月28日(日)","21:00~21:50","南華資外","中正法律A",0],
+  ["G200","第22週","2027-03-01","3月1日(一)","21:00~21:50","中正財金","中正政傳",0],
+  ["G201","第22週","2027-03-02","3月2日(二)","21:00~21:50","中正電機","中正生醫",0],
+  ["G202","第22週","2027-03-03","3月3日(三)","21:00~21:50","南華資外","中正資管",0],
+  ["G203","第22週","2027-03-04","3月4日(四)","21:00~21:50","中正資工B","中正物理",0],
+  ["G204","第22週","2027-02-28","2月28日(日)","22:00~22:50","中正資工A","中正數學",0],
+  ["G205","第22週","2027-03-01","3月1日(一)","22:00~22:50","嘉大數中","中正機械A",0],
+  ["G206","第22週","2027-03-02","3月2日(二)","22:00~22:50","中正資工A","中正外文",0],
+  ["G207","第22週","2027-03-03","3月3日(三)","22:00~22:50","中正機械A","中正財金",0],
+  ["G208","第22週","2027-03-04","3月4日(四)","22:00~22:50","中正會資","中正外文",0],
+  ["G209","第23週","2027-03-07","3月7日(日)","19:00~19:50","嘉大數中","中正化工",0],
+  ["G210","第23週","2027-03-08","3月8日(一)","19:00~19:50","南華社會","中正法律B",0],
+  ["G211","第23週","2027-03-09","3月9日(二)","19:00~19:50","中正勞工","中正政傳",0],
+  ["G212","第23週","2027-03-10","3月10日(三)","19:00~19:50","南華社會","中正通訊",0],
+  ["G213","第23週","2027-03-11","3月11日(四)","19:00~19:50","中正企管B","中正會資",0],
+  ["G214","第23週","2027-03-07","3月7日(日)","20:00~20:50","中正電機","中正數學",0],
+  ["G215","第23週","2027-03-08","3月8日(一)","20:00~20:50","頂捷(贊助)","中正財金",1],
+  ["G216","第23週","2027-03-09","3月9日(二)","20:00~20:50","嘉大體育","中正成心",0],
+  ["G217","第23週","2027-03-10","3月10日(三)","20:00~20:50","大林(贊助)","中正外文",1],
+  ["G218","第23週","2027-03-11","3月11日(四)","20:00~20:50","中正資工B","中正法律B",0],
+  ["G219","第23週","2027-03-07","3月7日(日)","21:00~21:50","中正經濟","中正化生",0],
+  ["G220","第23週","2027-03-08","3月8日(一)","21:00~21:50","大林(贊助)","南華資外",1],
+  ["G221","第23週","2027-03-09","3月9日(二)","21:00~21:50","嘉大數中","中正企管A",0],
+  ["G222","第23週","2027-03-10","3月10日(三)","21:00~21:50","嘉大特輔","中正物理",0],
+  ["G223","第23週","2027-03-11","3月11日(四)","21:00~21:50","中正勞工","中正化生",0],
+  ["G224","第23週","2027-03-07","3月7日(日)","22:00~22:50","中正企管B","中正資管",0],
+  ["G225","第23週","2027-03-08","3月8日(一)","22:00~22:50","嘉大特輔","中正通訊",0],
+  ["G226","第23週","2027-03-09","3月9日(二)","22:00~22:50","中正資工A","中正生醫",0],
+  ["G227","第23週","2027-03-10","3月10日(三)","22:00~22:50","中正僑聯","中正資管",0],
+  ["G228","第23週","2027-03-11","3月11日(四)","22:00~22:50","中正機械B","中正數學",0],
+  ["G229","第24週","2027-03-14","3月14日(日)","19:00~19:50","南華社會","中正資工B",0],
+  ["G230","第24週","2027-03-15","3月15日(一)","19:00~19:50","嘉大數中","中正勞工",0],
+  ["G231","第24週","2027-03-16","3月16日(二)","19:00~19:50","嘉大體育","中正資管",0],
+  ["G232","第24週","2027-03-17","3月17日(三)","19:00~19:50","南華社會","中正企管A",0],
+  ["G233","第24週","2027-03-18","3月18日(四)","19:00~19:50","中正法律B","中正化生",0],
+  ["G234","第24週","2027-03-14","3月14日(日)","20:00~20:50","中正數學","中正僑聯",0],
+  ["G235","第24週","2027-03-15","3月15日(一)","20:00~20:50","中正物理","中正財金",0],
+  ["G236","第24週","2027-03-16","3月16日(二)","20:00~20:50","嘉大特輔","中正政傳",0],
+  ["G237","第24週","2027-03-17","3月17日(三)","20:00~20:50","頂捷(贊助)","中正機械A",1],
+  ["G238","第24週","2027-03-18","3月18日(四)","20:00~20:50","中正會資","中正資管",0],
+  ["G239","第24週","2027-03-14","3月14日(日)","21:00~21:50","南華資外","中正電機",0],
+  ["G240","第24週","2027-03-15","3月15日(一)","21:00~21:50","大林(贊助)","中正企管B",1],
+  ["G241","第24週","2027-03-16","3月16日(二)","21:00~21:50","頂捷(贊助)","中正勞工",1],
+  ["G242","第24週","2027-03-17","3月17日(三)","21:00~21:50","中正物理","中正化工",0],
+  ["G243","第24週","2027-03-18","3月18日(四)","21:00~21:50","大林(贊助)","中正僑聯",1],
+  ["G244","第24週","2027-03-14","3月14日(日)","22:00~22:50","中正企管A","中正勞工",0],
+  ["G245","第24週","2027-03-15","3月15日(一)","22:00~22:50","中正化工","中正法律B",0],
+  ["G246","第24週","2027-03-16","3月16日(二)","22:00~22:50","中正機械B","中正資工A",0],
+  ["G247","第24週","2027-03-17","3月17日(三)","22:00~22:50","中正企管B","中正電機",0],
+  ["G248","第24週","2027-03-18","3月18日(四)","22:00~22:50","嘉大數中","中正財金",0],
+  ["G249","第25週","2027-03-21","3月21日(日)","19:00~19:50","嘉大數中","嘉大特輔",0],
+  ["G250","第25週","2027-03-22","3月22日(一)","19:00~19:50","中正成心","中正會資",0],
+  ["G251","第25週","2027-03-21","3月21日(日)","20:00~20:50","中正企管A","中正機械A",0],
+  ["G252","第25週","2027-03-22","3月22日(一)","20:00~20:50","中正化工","中正化生",0],
+  ["G253","第25週","2027-03-21","3月21日(日)","21:00~21:50","中正機械B","中正資管",0],
+  ["G254","第25週","2027-03-22","3月22日(一)","21:00~21:50","中正通訊","中正財金",0],
+  ["G255","第25週","2027-03-21","3月21日(日)","22:00~22:50","中正生醫","中正僑聯",0],
+  ["G256","第25週","2027-03-22","3月22日(一)","22:00~22:50","中正法律B","中正政傳",0]
+];
+
+// All 142 parsed real game results through 2026/12/10: { gameId: [s1_for_t1, s2_for_t2, scorer_note] }
+const INITIAL_RESULTS = {
+  "G001":[26,23,"陳昱安(9)、陳炘彤(9)"],"G005":[46,25,"何晟瑞(10)、鄭睿哲(10)、洪辰諭(9)"],"G009":[44,52,"吳彥杰(12)、李科宏(11)"],"G013":[50,24,"梁丞佑(21)、闕仲甯(11)、謝承峻(9)"],"G002":[45,48,"許紹恆(16)、王政元(13)、何孟勳(13)"],"G006":[41,46,"郭梓豪(23)、黃劼夫(12)、呂安(11)、張詠瑮(10)"],"G010":[58,45,"謝凱丞(27)、盧彥辰(11)、蔡昇翰(10)"],"G014":[45,36,"莊仕嘉(13)、劉恩廷(13)、周冠宇(12)"],"G003":[44,64,"吳佳祐(20)、詹凱安(13)、鄭睿哲(12)、廖珈揚(12)"],"G007":[70,47,"洪辰諭(15)、李丞修(11)"],"G011":[32,40,"林柏余(15)、郭俊昱(10)"],"G015":[34,49,"梁丞佑(19)、吳彥杰(17)"],"G004":[51,34,"白皓安(16)、簡嘉漢(15)、陳秉揚(11)"],"G008":[30,36,"蔡皓宇(12)、黃品豫(9)"],"G012":[34,54,"楊淮福(19)、洪士閔(19)、侯其軒(19)"],"G016":[41,32,"劉億辰(23)、徐偉珉(12)"],"G017":[35,48,"連家駿(21)、陳穎元(12)、張靜祁(10)"],"G021":[58,41,"陳冠綸(10)"],"G025":[45,55,"謝凱丞(25)、黃劼夫(15)、呂安(13)"],"G029":[27,36,"許紹洹(16)、謝宇佑(11)"],"G018":[52,47,"郭梓豪(22)、江竑毅(14)、鄭佳文(11)"],"G022":[32,33,"李思凱(20)、許洧銓(18)、陳昱安(10)"],"G026":[37,58,"詹凱安(22)、李科宏(22)"],"G030":[35,43,"洪士閔(17)、郭俊昱(12)、張智勝(10)"],"G019":[52,56,"何晟瑞(12)、林欣昀(10)"],"G023":[42,60,"白皓安(18)、廖國智(12)"],"G027":[50,33,"林竑宇(18)、高璽城(14)、王子洋(11)、蔡皓宇(10)"],"G031":[38,44,"梁丞佑(17)、洪浩鈞(13)"],"G020":[56,33,"蘇丞威(10)、吳柏駿(10)、黃紹恩(9)"],"G024":[35,61,"謝凱丞(26)、李勝繽(12)、陳柏瑋(12)"],"G028":[69,48,"郭梓豪(25)、黃祥群(21)、黃文賢(18)、陳俊融(16)"],"G032":[32,52,"張溯予(31)、陳冠綸(12)、陳炘彤(12)"],"G033":[18,25,"林益陞(7)、謝智恩(5)"],"G034":[60,45,"黃劼夫(15)"],"G035":[13,19,"洪辰諭(13)、陳冠綸(6)"],"G036":[53,46,"李皓哲(16)、蔡昇翰(10)、張詠瑮(9)"],"G038":[53,21,"何晟瑞(14)、鄭睿哲(13)、陳仲勝(6)"],"G043":[48,45,"許洧銓(34)、洪浩鈞(20)、曾宥璁(15)"],"G048":[64,46,"洪士閔(25)、白皓安(15)、陳穎元(10)"],"G053":[35,51,"張溯予(27)、林炫辰(13)、洪辰諭(12)"],"G039":[39,36,"呂安(13)、鍾羽橙(13)、徐震(12)、黃進昌(11)"],"G044":[49,38,"陳冠逢(10)"],"G049":[52,32,"連家駿(22)、李皓哲(13)、陳俊融(10)"],"G054":[52,33,"吳彥杰(13)、蔡皓宇(8)"],"G040":[44,43,"林竑宇(26)、何孟勳(18)、王子洋(16)、劉億辰(12)"],"G045":[35,62,"郭梓豪(22)、陳秉揚(14)、林益陞(11)"],"G050":[39,43,"李思凱(12)、廖珈揚(12)、林欣昀(10)"],"G055":[39,66,"許洧銓(38)、詹凱安(23)、吳佳祐(12)、王宗仁(11)"],"G041":[41,53,"蘇聖崴(19)、方睿宏(17)、蔡皓宇(10)"],"G046":[53,30,"郭俊昱(13)"],"G051":[33,91,"簡嘉漢(21)、廖國智(15)、楊淮福(11)"],"G056":[60,26,"吳彥杰(24)、陳仲勝(14)、李科宏(12)"],"G057":[35,45,"徐偉珉(14)、李奕鈞(13)、溫亞侖(7)"],"G058":[25,52,"劉億辰(14)、黃子誠(12)、徐聖凱(9)"],"G059":[35,49,"方睿宏(12)、陳冠逢(9)"],"G060":[25,48,"林益陞(24)、郭人豪(9)"],"G061":[32,33,"郭梓豪(16)、楊傑成(13)"],"G065":[32,41,"陳昱安(12)、陳冠逢(11)"],"G069":[65,56,"闕仲甯(25)、陳均豪(16)"],"G073":[55,37,"王睿晨(25)、林玟辰(11)、曾宥璁(10)"],"G062":[44,31,"鍾羽橙(17)、呂安(15)、吳修齊(7)"],"G066":[26,32,"詹凱安(14)、吳佳祐(10)、陳炘彤(8)"],"G070":[79,37,"林柏余(20)、鐘漢森(18)、張哲豪(14)、李柏毅(11)"],"G074":[64,26,"許洧銓(16)、鄭緯宸(15)、温柏翔(14)"],"G063":[51,41,"郭俊昱(21)、謝凱丞(20)、陳柏瑋(15)"],"G067":[73,44,"吳峻瑋(14)、巫昆衛(12)"],"G071":[42,53,"莊仕嘉(11)、陳彥安(11)"],"G075":[77,34,"廖國智(25)、白皓安(20)、黃品旭(9)"],"G064":[55,53,"呂安(21)、高冠傑(16)"],"G068":[65,43,"陳柏睿(14)、胡王冠皓(13)、溫柏翔(13)"],"G072":[55,45,"林竑宇(19)、王子洋(19)、陳碩庭(12)、游硯勛(10)"],"G076":[49,41,"洪士閔(19)、侯其軒(13)、李皓哲(12)"],"G077":[42,40,"張溯予(19)、陳予澤(10)、蔡皓宇(10)"],"G082":[30,34,"呂安(13)、莊仕嘉(9)"],"G087":[60,28,"胡王冠皓(22)、闕仲甯(11)、林玟辰(11)、許紹洹(10)"],"G092":[67,49,"王子洋(25)、李科宏(21)、林竑宇(20)、吳彥杰(18)"],"G078":[30,64,"曾宥璁(23)、蘇聖崴(12)、徐聖凱(9)"],"G083":[69,50,"王博玄(11)"],"G088":[37,38,"蘇威綸(14)、陳冠逢(10)、李晨赫(10)"],"G093":[45,38,"吳修齊(18)、陳俊融(16)、劉亦宸(14)、朱昊威(13)"],"G079":[50,48,"鍾羽橙(18)、呂安(16)、王端宏(16)、周冠宇(14)"],"G084":[25,47,"郭俊昱(16)、楊淮福(10)、石濬宇(10)"],"G089":[116,54,"陳穎元(29)、簡嘉漢(23)、陳柏瑋(17)、莊博傑(17)"],"G094":[30,42,"莊仕嘉(18)、盧彥辰(13)"],"G080":[30,94,"梁丞佑(18)、胡王冠皓(18)、詹凱安(14)"],"G085":[34,30,"劉亦宸(19)、周庭禾(15)"],"G090":[62,30,"胡竑明(14)、許洧銓(13)、管琮宇(11)"],"G095":[42,34,"蘇聖崴(19)、黃子誠(10)"],"G081":[45,42,"王子洋(29)、何晟瑞(15)、鄭睿哲(11)"],"G086":[53,71,"陳冠衡(13)、邱彥倫(10)"],"G091":[31,37,"方睿宏(18)、許紹洹(10)、蔡皓宇(10)"],"G096":[44,24,"楊淮福(16)、黃品昕(12)、蘇聖鈞(11)、楊傑成(10)"],"G097":[82,31,"張曜竣(22)、盧柏軒(14)、黃品昕(10)"],"G102":[39,28,"詹凱安(17)、蘇威綸(11)"],"G107":[32,26,"劉恩廷(16)、洪士閔(13)"],"G112":[25,35,"謝旻澤(14)、陳仲勝(11)、趙奕凱(8)"],"G098":[46,44,"連家駿(16)、郭俊昱(16)、徐震(16)、陳偉豪(10)"],"G103":[47,39,"蘇聖崴(17)、吳宇勛(12)、何晟瑞(11)"],"G099":[20,77,"吳彥杰(16)、蘇丞威(12)、翁家景(6)"],"G104":[44,40,"陳碩庭(20)、洪辰諭(16)、陳仲勝(10)"],"G109":[53,51,"洪士閔(21)、謝凱丞(18)、莊弘義(14)"],"G114":[28,48,"林益陞(16)、劉亦宸(11)、鄭佳文(7)"],"G100":[52,40,"王子洋(31)、許洧銓(24)、林竑宇(14)、王宗仁(10)"],"G105":[22,31,"高冠傑(12)、黃進昌(9)"],"G110":[74,38,"詹凱安(13)、吳佳祐(10)"],"G115":[32,53,"鍾羽橙(19)、呂安(16)、郭人豪(12)"],"G101":[43,51,"林欣昀(17)、方睿宏(12)、何晟瑞(11)"],"G106":[97,38,"陳穎元(21)、簡嘉漢(20)、黃品昕(14)、楊傑成(11)"],"G111":[40,71,"蘇聖鈞(12)、周冠宇(11)、邱奕勛(10)、黃曜霆(10)"],"G116":[72,34,"李科宏(28)、胡竑明(13)、張溯予(11)"],"G122":[76,46,"陳柏瑋(11)"],"G132":[45,58,"簡嘉漢(18)、呂安(13)、廖國智(13)、黃劼夫(12)"],"G118":[41,42,"吳彥杰(16)、李科宏(13)"],"G123":[51,37,"林玟辰(13)、趙翊博(12)、許紹洹(10)"],"G128":[41,49,"林欣昀(19)、胡王冠皓(14)、梁丞佑(10)"],"G133":[29,40,"李思凱(13)、蔡皓宇(8)"],"G119":[41,53,"陳碩庭(29)、詹凱安(24)、吳佳祐(13)、謝旻澤(12)"],"G124":[63,33,""],"G129":[39,48,"謝凱丞(27)、陳俊融(14)、黃祥群(10)、莊弘義(10)"],"G134":[31,42,"許洧銓(27)、徐聖凱(10)"],"G120":[50,35,"廖珈揚(15)、李科宏(14)、管琮宇(10)"],"G125":[78,34,"莊仕嘉(19)、康鈞淳(18)、郭梓豪(15)、陳以祥(11)"],"G130":[36,47,"李思凱(17)、趙翊博(12)、焦群翔(10)"],"G135":[50,45,"鍾羽橙(21)、呂安(15)、高鉉濠(12)、連家駿(10)"],"G121":[47,39,"張哲豪(16)、黃文鴻(12)、楊傑成(11)"],"G126":[52,59,"許洧銓(33)、許紹洹(18)、林玟辰(13)、王宗仁(10)"],"G131":[54,58,"詹凱安(22)、吳佳祐(15)、高璽城(14)、黃庭億(11)"],"G136":[49,54,"陳碩庭(22)、張溯予(19)、陳仲勝(12)"],"G137":[60,27,"胡王冠皓(22)、闕仲甯(12)、李丞修(10)"],"G142":[21,23,"邱彥崙(9)、陳冠綸(9)"],"G138":[82,30,""],"G143":[63,35,"許洧銓(24)、林欣昀(18)"],"G148":[42,30,"莊仕嘉(20)、黃士祐(10)"],"G153":[56,95,"吳梃銨(27)、簡嘉漢(24)、廖國智(22)、郭人豪(15)"],"G139":[33,54,"郭俊昱(15)、楊傑成(14)、張智勝(10)"],"G144":[34,24,"童恩祈(9)"],"G149":[87,29,"吳彥杰(24)、李科宏(18)、陳炘彤(8)"],"G154":[57,50,"陳柏瑋(28)、劉亦宸(18)、吳修齊(16)、謝凱丞(10)"],"G155":[40,47,"謝宇佑(18)、胡王冠皓(12)、梁丞佑(12)"],"G234":[62,59,"龔翔崴(19)、陳柏瑋(16)、陳以祥(15)、陳品翰(12)"],"G140":[64,18,"陳穎元(14)、簡嘉漢(14)"],"G145":[55,62,"連家駿(21)、李皓哲(19)、周冠宇(12)、王端宏(12)"]
+};
+
+// Normalize & sort schedule chronologically
+const SCHEDULE = RAW_SCHEDULE.map(g => ({
+  id: g[0], week: g[1], isoDate: g[2], dateLabel: g[3],
+  time: g[4], team1: g[5], team2: g[6], isSponsor: g[7] === 1
+})).sort((a, b) => a.isoDate.localeCompare(b.isoDate) || a.time.localeCompare(b.time));
+
+// ============================================================================
+// 2. STATE & LOCALSTORAGE (ccubl_results_v2)
+// ============================================================================
+const STORAGE_KEY = "ccubl_results_v2";
+
+let appState = {
+  pinnedTeam: "",
+  overrides: {}, // { [gameId]: { s1: number|"", s2: number|"", winner: string, note: string } | null (explicitly cleared) }
+  customApiKey: ""
+};
+
+let currentTab = "standings";
+let scheduleStatus = "unplayed"; // unplayed | completed | all
+let upcomingRange = "future"; // future | today | dec | spring | makeup
+let quickScoreGameId = null;
+let aiImageBase64 = null;
+let aiImageMime = "image/png";
+let aiParsedRows = [];
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      appState.pinnedTeam = parsed.pinnedTeam || "";
+      appState.overrides = parsed.overrides || {};
+      appState.customApiKey = parsed.customApiKey || "";
+    }
+  } catch (e) {
+    console.warn("Failed to load state:", e);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) {
+    console.warn("Failed to save state:", e);
+  }
+}
+
+function isSponsorMatch(t1, t2) {
+  return SPONSOR_TEAMS.includes(t1) || SPONSOR_TEAMS.includes(t2);
+}
+
+function getGameResult(g) {
+  if (Object.prototype.hasOwnProperty.call(appState.overrides, g.id)) {
+    return appState.overrides[g.id]; // may be null if explicitly cleared
+  }
+  const init = INITIAL_RESULTS[g.id];
+  if (init) {
+    const [s1, s2, note] = init;
+    const winner = s1 > s2 ? g.team1 : (s2 > s1 ? g.team2 : "");
+    return { s1, s2, winner, note: note || "" };
+  }
+  return null;
+}
+
+function jumpToUpcomingTeam(teamName) {
+  document.getElementById("upcomingTeamFilter").value = teamName;
+  document.getElementById("upcomingDivFilter").value = "";
+  setUpcomingRange("future");
+  switchTab("upcoming");
+}
+
+// ============================================================================
+// 5A. UPCOMING SCHEDULE QUERY & SOS ANALYZER
+// ============================================================================
+function initUpcomingDropdown() {
+  const sel = document.getElementById("upcomingTeamFilter");
+  const groups = [
+    { label: "東區 (16隊)", list: EAST_TEAMS },
+    { label: "西區 (15隊)", list: WEST_TEAMS },
+    { label: "贊助商隊伍 (不計戰績)", list: SPONSOR_TEAMS }
+  ];
+  groups.forEach(grp => {
+    const og = document.createElement("optgroup");
+    og.label = grp.label;
+    grp.list.forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+}
+
+function setUpcomingRange(range) {
+  upcomingRange = range;
+  document.querySelectorAll(".urange-chip").forEach(btn => {
+    btn.classList.remove("bg-amber-500", "text-slate-950");
+    btn.classList.add("bg-[#0f1422]", "text-slate-300", "border", "border-borderSubtle", "hover:bg-slate-800");
+  });
+  const active = document.getElementById(`urange-${range}`);
+  if (active) {
+    active.classList.remove("bg-[#0f1422]", "text-slate-300", "border", "border-borderSubtle", "hover:bg-slate-800");
+    active.classList.add("bg-amber-500", "text-slate-950");
+  }
+  renderUpcoming();
+}
+
+function applyPinnedToUpcoming() {
+  if (!appState.pinnedTeam) {
+    showToast("尚未釘選「我的隊伍」，請先在戰績表點選 ☆ 星號", "⚠️");
+    return;
+  }
+  document.getElementById("upcomingTeamFilter").value = appState.pinnedTeam;
+  document.getElementById("upcomingDivFilter").value = "";
+  renderUpcoming();
+  showToast(`已帶入「${appState.pinnedTeam}」的後續賽程`);
+}
+
+function buildGoogleCalendarUrl(g) {
+  const ymd = g.isoDate.replace(/-/g, "");
+  const [startRaw, endRaw] = g.time.split("~");
+  const startHm = (startRaw || "19:00").replace(":", "") + "00";
+  const endHm = (endRaw || "19:50").replace(":", "") + "00";
+  const dates = `${ymd}T${startHm}/${ymd}T${endHm}`;
+  const title = encodeURIComponent(`CCUBL 聯盟賽：${g.team1} vs ${g.team2}`);
+  const details = encodeURIComponent(
+    `場次編號：${g.id}（${g.week}）\n對戰組合：${g.team1} vs ${g.team2}` +
+    (g.isSponsor ? "\n※ 贊助商友誼賽（不計入正式戰績）" : "")
+  );
+  const location = encodeURIComponent("國立中正大學室外籃球場");
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&ctz=Asia/Taipei&details=${details}&location=${location}`;
+}
+
+function getTeamRankMap(standings) {
+  const map = {};
+  standings.E.forEach(t => { map[t.name] = t; });
+  standings.W.forEach(t => { map[t.name] = t; });
+  return map;
+}
+
+function renderUpcoming() {
+  const standings = computeStandings();
+  const rankMap = getTeamRankMap(standings);
+  const teamVal = document.getElementById("upcomingTeamFilter").value;
+  const divVal = document.getElementById("upcomingDivFilter").value;
+  const showSponsor = document.getElementById("upcomingShowSponsor").checked;
+
+  // All unplayed games
+  const allUnplayed = SCHEDULE.filter(g => !getGameResult(g)?.winner);
+
+  // Render SOS Card if a specific official team is selected
+  const sosCard = document.getElementById("upcomingSosCard");
+  if (teamVal && rankMap[teamVal]) {
+    const teamRemaining = allUnplayed.filter(g => g.team1 === teamVal || g.team2 === teamVal);
+    const officialRem = teamRemaining.filter(g => !g.isSponsor);
+    const sponsorRem = teamRemaining.filter(g => g.isSponsor);
+    let pctSum = 0;
+    let top6Count = 0;
+    officialRem.forEach(g => {
+      const opp = g.team1 === teamVal ? g.team2 : g.team1;
+      const oppStat = rankMap[opp];
+      if (oppStat) {
+        pctSum += oppStat.pct;
+        if (oppStat.rank <= 6) top6Count++;
+      }
+    });
+    const avgSos = officialRem.length > 0 ? pctSum / officialRem.length : 0;
+    const myStat = rankMap[teamVal];
+    const divLabel = myStat.div === "E" ? "東區" : "西區";
+
+    sosCard.classList.remove("hidden");
+    sosCard.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-xs font-bold ${myStat.div==='E'?'bg-eastHeader':'bg-westHeader'} text-white">${divLabel} #${myStat.rank}</span>
+          <h3 class="text-sm sm:text-base font-black text-white">${teamVal} · 剩餘賽程難度分析 (SOS)</h3>
+        </div>
+        <span class="text-xs text-slate-400">以目前全聯盟真實戰績即時計算</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">剩餘正式賽</div>
+          <div class="text-lg font-black text-emerald-400 font-mono mt-0.5">${officialRem.length} 場</div>
+        </div>
+        <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">剩餘贊助商友誼賽</div>
+          <div class="text-lg font-black text-purple-300 font-mono mt-0.5">${sponsorRem.length} 場</div>
+        </div>
+        <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">剩餘對手平均勝率</div>
+          <div class="text-lg font-black text-amber-400 font-mono mt-0.5">${formatPct(avgSos)}</div>
+        </div>
+        <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">對戰分區前 6 名強隊</div>
+          <div class="text-lg font-black text-rose-400 font-mono mt-0.5">${top6Count} 場</div>
+        </div>
+      </div>
+    `;
+  } else {
+    sosCard.classList.add("hidden");
+  }
+
+  // Filter unplayed games by criteria
+  const filtered = allUnplayed.filter(g => {
+    if (!showSponsor && g.isSponsor) return false;
+    if (teamVal && g.team1 !== teamVal && g.team2 !== teamVal) return false;
+
+    if (divVal) {
+      const d1 = rankMap[g.team1]?.div;
+      const d2 = rankMap[g.team2]?.div;
+      if (d1 !== divVal && d2 !== divVal) return false;
+    }
+
+    if (upcomingRange === "future" && g.isoDate < "2026-12-10") return false;
+    if (upcomingRange === "today" && g.isoDate !== "2026-12-10") return false;
+    if (upcomingRange === "dec" && (g.isoDate < "2026-12-10" || g.isoDate > "2026-12-31")) return false;
+    if (upcomingRange === "spring" && g.isoDate < "2027-01-01") return false;
+    if (upcomingRange === "makeup" && g.isoDate >= "2026-12-10") return false;
+
+    return true;
+  });
+
+  document.getElementById("upcomingCount").textContent = filtered.length;
+  const container = document.getElementById("upcomingList");
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="bg-cardSurface border border-borderSubtle rounded-2xl p-10 text-center text-slate-400 text-sm">
+        此篩選條件下目前沒有未開賽的賽程。
+      </div>
+    `;
+    return;
+  }
+
+  // Group by date
+  const groups = {};
+  filtered.forEach(g => {
+    const key = `${g.isoDate}|${g.dateLabel}|${g.week}`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(g);
+  });
+
+  const renderBadge = (name) => {
+    const st = rankMap[name];
+    if (!st) return `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold">贊助</span>`;
+    const divPrefix = st.div === "E" ? "東" : "西";
+    const bg = st.div === "E" ? "bg-emerald-950/80 text-emerald-300 border-emerald-700/50" : "bg-rose-950/80 text-rose-300 border-rose-700/50";
+    return `<span class="text-[10px] px-1.5 py-0.5 rounded border ${bg} font-mono">${divPrefix}#${st.rank} ${st.w}-${st.l}</span>`;
+  };
+
+  container.innerHTML = Object.entries(groups).map(([key, games]) => {
+    const [isoDate, dateLabel, week] = key.split("|");
+    const isToday = isoDate === "2026-12-10";
+    return `
+      <div class="space-y-2">
+        <div class="flex items-center gap-2 px-1">
+          <span class="text-sm font-black ${isToday ? 'text-rose-400' : 'text-amber-400'}">${dateLabel}</span>
+          <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">${week}</span>
+          ${isToday ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-300 font-bold">TODAY 今日開打</span>' : ''}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${games.map(g => {
+            const s1 = rankMap[g.team1];
+            const s2 = rankMap[g.team2];
+            let tagHtml = "";
+            if (g.isSponsor) {
+              tagHtml = `<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-300 font-semibold text-[11px]">贊助商友誼賽（不計戰績）</span>`;
+            } else if (s1 && s2 && s1.rank <= 6 && s2.rank <= 6) {
+              tagHtml = `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-semibold text-[11px]">🔥 強強對話</span>`;
+            } else if (s1 && s2 && ((s1.rank >= 5 && s1.rank <= 11 && s2.rank >= 5 && s2.rank <= 11) || (teamVal && ((g.team1===teamVal && s2.rank<=6) || (g.team2===teamVal && s1.rank<=6))))) {
+              tagHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold text-[11px]">⚡ 晉級關鍵戰</span>`;
+            }
+
+            return `
+              <div class="bg-cardSurface border border-borderSubtle hover:border-slate-600 rounded-xl p-3.5 shadow flex flex-col gap-3 transition">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-slate-500">${g.id}</span>
+                    <span class="font-mono text-slate-300 font-semibold">${g.time}</span>
+                  </div>
+                  ${tagHtml}
+                </div>
+
+                <div class="flex items-center justify-between gap-2 bg-[#0f1422] border border-borderSubtle/70 rounded-xl px-3 py-2.5">
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div class="font-bold text-sm text-white truncate">${g.team1}</div>
+                    <div>${renderBadge(g.team1)}</div>
+                  </div>
+                  <div class="text-xs font-black text-slate-500 px-1">VS</div>
+                  <div class="flex-1 min-w-0 text-right space-y-1">
+                    <div class="font-bold text-sm text-white truncate">${g.team2}</div>
+                    <div class="flex justify-end">${renderBadge(g.team2)}</div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2">
+                  <a href="${buildGoogleCalendarUrl(g)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-borderSubtle text-slate-200 text-xs font-medium transition flex items-center gap-1">
+                    <span>📅</span> 加入日曆
+                  </a>
+                  <button onclick="openQuickScoreModal('${g.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1">
+                    <span>✏️</span> 填寫比分
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openQuickScoreModal(gameId) {
+  const g = SCHEDULE.find(x => x.id === gameId);
+  if (!g) return;
+  quickScoreGameId = gameId;
+  const curr = getGameResult(g) || { s1: "", s2: "", note: "" };
+  document.getElementById("qsMeta").textContent = `${g.id} · ${g.week} · ${g.dateLabel} ${g.time}` + (g.isSponsor ? "（贊助商不計戰績）" : "");
+  document.getElementById("qsTeam1Label").textContent = g.team1;
+  document.getElementById("qsTeam2Label").textContent = g.team2;
+  document.getElementById("qsScore1").value = curr.s1 ?? "";
+  document.getElementById("qsScore2").value = curr.s2 ?? "";
+  document.getElementById("qsNote").value = curr.note || "";
+  document.getElementById("quickScoreModal").classList.remove("hidden");
+}
+
+function closeQuickScoreModal() {
+  quickScoreGameId = null;
+  document.getElementById("quickScoreModal").classList.add("hidden");
+}
+
+function saveQuickScore() {
+  if (!quickScoreGameId) return;
+  const g = SCHEDULE.find(x => x.id === quickScoreGameId);
+  if (!g) return;
+  const s1Raw = document.getElementById("qsScore1").value;
+  const s2Raw = document.getElementById("qsScore2").value;
+  const note = document.getElementById("qsNote").value.trim();
+
+  if (s1Raw === "" || s2Raw === "" || Number(s1Raw) === Number(s2Raw)) {
+    showToast("請輸入雙方比分且不可平手", "⚠️");
+    return;
+  }
+  const s1 = Number(s1Raw);
+  const s2 = Number(s2Raw);
+  const winner = s1 > s2 ? g.team1 : g.team2;
+
+  appState.overrides[g.id] = { s1, s2, winner, note };
+  saveState();
+  closeQuickScoreModal();
+  renderStandings();
+  renderUpcoming();
+  renderSchedule();
+  showToast(`已登錄 ${g.id} 賽果（${winner} 勝），戰績與後續賽程已更新！`);
+}
+
+// ============================================================================
+// 5B. RENDERING: SCHEDULE & METHOD 1 ONE-CLICK UPDATE
+// ============================================================================
+// 3. 100% DYNAMIC STANDINGS ENGINE
+// ============================================================================
+function computeStandings() {
+  const stats = {};
+  EAST_TEAMS.forEach(name => {
+    stats[name] = { name, div: "E", w: 0, l: 0, pf: 0, pa: 0 };
+  });
+  WEST_TEAMS.forEach(name => {
+    stats[name] = { name, div: "W", w: 0, l: 0, pf: 0, pa: 0 };
+  });
+
+  let totalOfficial = 0;
+  let totalSponsor = 0;
+
+  SCHEDULE.forEach(g => {
+    const res = getGameResult(g);
+    if (!res || !res.winner) return;
+
+    if (g.isSponsor || isSponsorMatch(g.team1, g.team2)) {
+      totalSponsor++;
+      return; // Sponsor games excluded from official standings
+    }
+
+    totalOfficial++;
+    const winner = res.winner;
+    const loser = winner === g.team1 ? g.team2 : g.team1;
+
+    if (stats[winner]) stats[winner].w++;
+    if (stats[loser]) stats[loser].l++;
+
+    const hasScores = res.s1 !== "" && res.s2 !== "" && res.s1 !== null && res.s2 !== null && !isNaN(Number(res.s1)) && !isNaN(Number(res.s2));
+    if (hasScores) {
+      const n1 = Number(res.s1);
+      const n2 = Number(res.s2);
+      if (stats[g.team1]) { stats[g.team1].pf += n1; stats[g.team1].pa += n2; }
+      if (stats[g.team2]) { stats[g.team2].pf += n2; stats[g.team2].pa += n1; }
+    }
+  });
+
+  const buildDiv = (divCode) => {
+    const list = Object.values(stats).filter(t => t.div === divCode);
+    list.forEach(t => {
+      const gp = t.w + t.l;
+      t.pct = gp > 0 ? t.w / gp : 0;
+      t.diff = t.pf - t.pa;
+    });
+    // Sort: Win% desc, Wins desc, Point Diff (PF - PA) desc
+    list.sort((a, b) => {
+      if (Math.abs(b.pct - a.pct) > 1e-9) return b.pct - a.pct;
+      if (b.w !== a.w) return b.w - a.w;
+      if (b.diff !== a.diff) return b.diff - a.diff;
+      return b.pf - a.pf;
+    });
+    const leader = list[0];
+    list.forEach((t, idx) => {
+      t.rank = idx + 1;
+      t.gb = ((leader.w - t.w) + (t.l - leader.l)) / 2;
+    });
+    return list;
+  };
+
+  // Update header badge dynamically
+  const totalLogged = totalOfficial + totalSponsor;
+  document.getElementById("dataStatusBadge").textContent =
+    `已收錄 ${totalLogged} 場真實比分 · ${totalOfficial} 正式 / ${totalSponsor} 贊助 · 截至 2026/12/10`;
+
+  return {
+    E: buildDiv("E"),
+    W: buildDiv("W")
+  };
+}
+
+function formatPct(pct) {
+  if (pct >= 1) return "1.000";
+  return pct.toFixed(3).replace(/^0/, "");
+}
+
+function formatGb(gb) {
+  if (Math.abs(gb) < 1e-9) return "-";
+  return Number.isInteger(gb) ? String(gb) : gb.toFixed(1);
+}
+
+function formatDiff(diff) {
+  if (diff > 0) return `+${diff}`;
+  return String(diff);
+}
+
+function calcRelativeGb(teamA, teamB) {
+  return ((teamB.w - teamA.w) + (teamA.l - teamB.l)) / 2;
+}
+
+// ============================================================================
+// 4. RENDERING: STANDINGS & PINNED "MY TEAM" CARD
+// ============================================================================
+function renderStandings() {
+  const standings = computeStandings();
+  const query = (document.getElementById("standingsSearch").value || "").trim().toLowerCase();
+
+  renderMyTeamCard(standings);
+  renderDivisionTable("eastTableBody", standings.E, query);
+  renderDivisionTable("westTableBody", standings.W, query);
+}
+
+function renderDivisionTable(tbodyId, teams, query) {
+  const tbody = document.getElementById(tbodyId);
+  const filtered = query
+    ? teams.filter(t => t.name.toLowerCase().includes(query))
+    : teams;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">找不到符合「${escapeHtml(query)}」的球隊</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => {
+    const isPinned = appState.pinnedTeam === t.name;
+    const cutoffClass = !query && t.rank === 6 ? "cutoff-green" : (!query && t.rank === 10 ? "cutoff-yellow" : "");
+    const rankColor = t.rank === 1 ? "text-goldRank font-black" : "text-slate-400 font-semibold";
+    const rowHighlight = isPinned ? "bg-amber-500/10" : "hover:bg-cardHover/80";
+
+    return `
+      <tr class="${rowHighlight} ${cutoffClass} transition">
+        <td class="py-2.5 pl-3 pr-1 text-center ${rankColor}">${t.rank}</td>
+        <td class="py-2.5 px-1 text-center">
+          <button onclick="togglePinTeam('${t.name}')" title="${isPinned ? '取消釘選' : '釘選為我的隊伍'}" class="text-base leading-none transition ${isPinned ? 'text-amber-400 scale-110' : 'text-slate-600 hover:text-amber-300'}">
+            ${isPinned ? '★' : '☆'}
+          </button>
+        </td>
+        <td class="py-2.5 px-2">
+          <button onclick="openTeamModal('${t.name}')" class="font-semibold text-slate-100 hover:text-amber-300 transition text-left">
+            ${t.name}
+          </button>
+        </td>
+        <td class="py-2.5 px-1.5 text-center font-bold text-emerald-400">${t.w}</td>
+        <td class="py-2.5 px-1.5 text-center font-bold text-rose-400">${t.l}</td>
+        <td class="py-2.5 px-1.5 text-center font-mono text-slate-200">${formatPct(t.pct)}</td>
+        <td class="py-2.5 pl-1.5 pr-3 text-right font-mono text-slate-300">${formatGb(t.gb)}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function renderMyTeamCard(standings) {
+  const card = document.getElementById("myTeamCard");
+  const allTeams = [...standings.E, ...standings.W];
+
+  if (!appState.pinnedTeam || !allTeams.find(t => t.name === appState.pinnedTeam)) {
+    card.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">⭐</div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">尚未釘選「我的隊伍」</h2>
+            <p class="text-xs text-slate-400">點擊下方任何隊伍旁的 ☆，立即置頂追蹤距離第 1 名、第 6 名（直接晉級）與第 10 名（附加賽）的即時勝差！</p>
+          </div>
+        </div>
+        <select onchange="if(this.value) togglePinTeam(this.value)" class="bg-[#0f1422] border border-amber-500/50 rounded-xl px-3.5 py-2 text-sm text-amber-300 font-semibold focus:outline-none">
+          <option value="">＋ 選擇要追蹤的隊伍...</option>
+          <optgroup label="東區 (16隊)">
+            ${standings.E.map(t => `<option value="${t.name}">${t.name} (#${t.rank} | ${t.w}勝${t.l}負)</option>`).join("")}
+          </optgroup>
+          <optgroup label="西區 (15隊)">
+            ${standings.W.map(t => `<option value="${t.name}">${t.name} (#${t.rank} | ${t.w}勝${t.l}負)</option>`).join("")}
+          </optgroup>
+        </select>
+      </div>
+    `;
+    return;
+  }
+
+  const team = allTeams.find(t => t.name === appState.pinnedTeam);
+  const divList = standings[team.div];
+  const divName = team.div === "E" ? "東區" : "西區";
+  const divBadgeColor = team.div === "E" ? "bg-eastHeader text-emerald-100" : "bg-westHeader text-rose-100";
+
+  const rank6 = divList[5];
+  const rank10 = divList[9];
+  const gbTo6 = calcRelativeGb(team, rank6);
+  const gbTo10 = calcRelativeGb(team, rank10);
+
+  const renderCutoffStatus = (gb, targetRank) => {
+    if (team.rank <= targetRank) {
+      if (Math.abs(gb) < 1e-9) return `<span class="text-emerald-400 font-bold">目前在線內（平手）</span>`;
+      const lead = Math.abs(gb);
+      return `<span class="text-emerald-400 font-bold">領先 ${Number.isInteger(lead) ? lead : lead.toFixed(1)} 場</span>`;
+    } else {
+      if (Math.abs(gb) < 1e-9) return `<span class="text-amber-400 font-bold">平手（比勝率）</span>`;
+      return `<span class="text-rose-400 font-bold">落後 ${Number.isInteger(gb) ? gb : gb.toFixed(1)} 場</span>`;
+    }
+  };
+
+  // Next 3 unplayed scheduled games for this team
+  const upcoming = SCHEDULE.filter(g =>
+    (g.team1 === team.name || g.team2 === team.name) && !getGameResult(g)?.winner
+  ).slice(0, 3);
+
+  card.innerHTML = `
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-3 flex-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${divBadgeColor}">${divName} 第 ${team.rank} 名</span>
+          <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-1.5">
+            <span class="text-amber-400">★</span> ${team.name}
+          </h2>
+          <span class="text-sm font-bold text-slate-300">
+            <span class="text-emerald-400">${team.w}勝</span> - <span class="text-rose-400">${team.l}負</span>
+            <span class="text-slate-400 font-mono ml-1">(${formatPct(team.pct)})</span>
+          </span>
+          <button onclick="openTeamModal('${team.name}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-borderSubtle transition">
+            對戰紀錄 ↗
+          </button>
+          <select onchange="if(this.value) togglePinTeam(this.value)" class="ml-auto sm:ml-0 bg-[#0f1422] border border-borderSubtle rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white focus:outline-none">
+            <option value="">切換隊伍...</option>
+            ${allTeams.map(t => `<option value="${t.name}" ${t.name===team.name?'selected':''}>${t.name}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-2.5 sm:p-3">
+            <div class="text-[11px] text-slate-400">距分區第 1 名</div>
+            <div class="text-base sm:text-lg font-black text-white mt-0.5 font-mono">
+              ${team.rank === 1 ? '<span class="text-goldRank">分區龍頭</span>' : `${formatGb(team.gb)} 場`}
+            </div>
+          </div>
+          <div class="bg-[#0f1422] border border-green-500/30 rounded-xl p-2.5 sm:p-3">
+            <div class="text-[11px] text-slate-400">第 6 名（直接晉級）</div>
+            <div class="text-xs sm:text-sm mt-1">${renderCutoffStatus(gbTo6, 6)}</div>
+          </div>
+          <div class="bg-[#0f1422] border border-yellow-500/30 rounded-xl p-2.5 sm:p-3">
+            <div class="text-[11px] text-slate-400">第 10 名（附加賽）</div>
+            <div class="text-xs sm:text-sm mt-1">${renderCutoffStatus(gbTo10, 10)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:w-80 bg-[#0f1422] border border-borderSubtle rounded-xl p-3 space-y-2 shrink-0">
+        <div class="text-xs font-bold text-amber-400 flex items-center justify-between">
+          <span>📅 接下來 3 場賽程</span>
+          <button onclick="jumpToUpcomingTeam('${team.name}')" class="text-[11px] text-slate-400 hover:text-white underline">查全部後續 ↗</button>
+        </div>
+        ${upcoming.length === 0
+          ? `<p class="text-xs text-slate-500 py-2">本季已無未賽場次</p>`
+          : upcoming.map(g => {
+              const opp = g.team1 === team.name ? g.team2 : g.team1;
+              return `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-borderSubtle/40 last:border-0">
+                  <div class="text-slate-400">${g.dateLabel} <span class="text-slate-500">${g.time.slice(0,5)}</span></div>
+                  <div class="font-semibold text-slate-200 flex items-center gap-1">
+                    vs ${opp}
+                    ${g.isSponsor ? '<span class="text-[10px] px-1 rounded bg-amber-500/20 text-amber-300">不計</span>' : ''}
+                  </div>
+                </div>
+              `;
+            }).join("")
+        }
+      </div>
+    </div>
+  `;
+}
+
+function togglePinTeam(teamName) {
+  appState.pinnedTeam = (appState.pinnedTeam === teamName) ? "" : teamName;
+  saveState();
+  renderStandings();
+  if (appState.pinnedTeam) showToast(`已釘選「${appState.pinnedTeam}」為我的隊伍`);
+}
+
+function jumpToTeamSchedule(teamName) {
+  document.getElementById("teamFilter").value = teamName;
+  setScheduleStatus("unplayed");
+  switchTab("schedule");
+}
+
+// ============================================================================
+// 5. RENDERING: SCHEDULE & METHOD 1 ONE-CLICK UPDATE
+// ============================================================================
+function initScheduleDropdowns() {
+  const weekSel = document.getElementById("weekFilter");
+  const weeks = [...new Set(SCHEDULE.map(g => g.week))];
+  weeks.forEach(w => {
+    const opt = document.createElement("option");
+    opt.value = w;
+    opt.textContent = w;
+    weekSel.appendChild(opt);
+  });
+
+  const teamSel = document.getElementById("teamFilter");
+  ALL_TEAMS.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    teamSel.appendChild(opt);
+  });
+}
+
+function setScheduleStatus(status) {
+  scheduleStatus = status;
+  document.querySelectorAll(".sched-chip").forEach(btn => {
+    btn.classList.remove("bg-amber-500", "text-slate-950");
+    btn.classList.add("bg-[#0f1422]", "text-slate-300", "border", "border-borderSubtle", "hover:bg-slate-800");
+  });
+  const active = document.getElementById(`chip-${status}`);
+  if (active) {
+    active.classList.remove("bg-[#0f1422]", "text-slate-300", "border", "border-borderSubtle", "hover:bg-slate-800");
+    active.classList.add("bg-amber-500", "text-slate-950");
+  }
+  renderSchedule();
+}
+
+function renderSchedule() {
+  const weekVal = document.getElementById("weekFilter").value;
+  const teamVal = document.getElementById("teamFilter").value;
+  const hideSponsor = document.getElementById("hideSponsorToggle").checked;
+
+  const filtered = SCHEDULE.filter(g => {
+    const res = getGameResult(g);
+    const isCompleted = !!(res && res.winner);
+
+    if (scheduleStatus === "unplayed" && isCompleted) return false;
+    if (scheduleStatus === "completed" && !isCompleted) return false;
+    if (hideSponsor && g.isSponsor) return false;
+    if (weekVal && g.week !== weekVal) return false;
+    if (teamVal && g.team1 !== teamVal && g.team2 !== teamVal) return false;
+    return true;
+  });
+
+  document.getElementById("scheduleCount").textContent = filtered.length;
+  const container = document.getElementById("scheduleList");
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="bg-cardSurface border border-borderSubtle rounded-2xl p-10 text-center text-slate-400 text-sm">
+        目前篩選條件下沒有符合的比賽場次。
+      </div>
+    `;
+    return;
+  }
+
+  // Group by isoDate
+  const groups = {};
+  filtered.forEach(g => {
+    const key = `${g.isoDate}|${g.dateLabel}|${g.week}`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(g);
+  });
+
+  container.innerHTML = Object.entries(groups).map(([key, games]) => {
+    const [isoDate, dateLabel, week] = key.split("|");
+    return `
+      <div class="space-y-2">
+        <div class="flex items-center gap-2 px-1">
+          <span class="text-sm font-black text-amber-400">${dateLabel}</span>
+          <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">${week}</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${games.map(g => renderGameCard(g)).join("")}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderGameCard(g) {
+  const res = getGameResult(g) || { s1: "", s2: "", winner: "", note: "" };
+  const t1Win = res.winner === g.team1;
+  const t2Win = res.winner === g.team2;
+
+  return `
+    <div class="bg-cardSurface border ${res.winner ? 'border-emerald-500/40' : 'border-borderSubtle'} rounded-xl p-3.5 shadow flex flex-col gap-2.5">
+      <div class="flex items-center justify-between text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-mono text-slate-500">${g.id}</span>
+          <span class="font-mono text-slate-400">${g.time}</span>
+          ${g.isSponsor ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-semibold text-[11px]">贊助商友誼賽（不計戰績）</span>' : ''}
+        </div>
+        ${res.winner
+          ? `<button onclick="clearGameResult('${g.id}')" class="text-[11px] text-slate-400 hover:text-rose-400 transition shrink-0">✕ 清除結果</button>`
+          : `<span class="text-[11px] text-slate-500 shrink-0">點擊勝隊</span>`
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          onclick="setGameWinner('${g.id}', '${g.team1}')"
+          class="flex-1 py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-center border ${
+            t1Win
+              ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300 shadow-inner'
+              : 'bg-[#0f1422] border-borderSubtle text-slate-200 hover:border-amber-400/60 hover:bg-cardHover'
+          }"
+        >
+          ${t1Win ? '🏆 ' : ''}${g.team1}
+        </button>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <input
+            type="number" min="0" placeholder="-" value="${res.s1 ?? ''}"
+            onchange="updateGameScore('${g.id}', 1, this.value)"
+            class="w-11 py-1.5 text-center text-xs font-mono rounded-lg bg-[#0f1422] border border-borderSubtle text-white focus:outline-none focus:border-amber-400"
+          />
+          <span class="text-slate-500 font-bold">:</span>
+          <input
+            type="number" min="0" placeholder="-" value="${res.s2 ?? ''}"
+            onchange="updateGameScore('${g.id}', 2, this.value)"
+            class="w-11 py-1.5 text-center text-xs font-mono rounded-lg bg-[#0f1422] border border-borderSubtle text-white focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        <button
+          onclick="setGameWinner('${g.id}', '${g.team2}')"
+          class="flex-1 py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-center border ${
+            t2Win
+              ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300 shadow-inner'
+              : 'bg-[#0f1422] border-borderSubtle text-slate-200 hover:border-amber-400/60 hover:bg-cardHover'
+          }"
+        >
+          ${t2Win ? '🏆 ' : ''}${g.team2}
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input
+          type="text"
+          value="${escapeHtml(res.note || '')}"
+          placeholder="備註 / 重點得分球員（選填，例：吳彥杰(24)）..."
+          onchange="updateGameNote('${g.id}', this.value)"
+          class="w-full bg-[#0f1422]/70 border border-borderSubtle/70 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 placeholder-slate-600 focus:outline-none focus:border-amber-400"
+        />
+      </div>
+    </div>
+  `;
+}
+
+function setGameWinner(gameId, teamName) {
+  const g = SCHEDULE.find(x => x.id === gameId);
+  if (!g) return;
+  const curr = getGameResult(g) || { s1: "", s2: "", winner: "", note: "" };
+  if (curr.winner === teamName) {
+    appState.overrides[gameId] = null;
+  } else {
+    appState.overrides[gameId] = { ...curr, winner: teamName };
+  }
+  saveState();
+  renderStandings();
+  renderSchedule();
+  if (g.isSponsor) {
+    showToast(`已更新友誼賽結果（贊助商場次不計入正式戰績）`, "ℹ️");
+  } else {
+    showToast(`已更新 ${g.id} 勝隊：${teamName}，全站戰績已重算！`);
+  }
+}
+
+function updateGameScore(gameId, side, val) {
+  const g = SCHEDULE.find(x => x.id === gameId);
+  if (!g) return;
+  const curr = getGameResult(g) || { s1: "", s2: "", winner: "", note: "" };
+  const next = { ...curr };
+  if (side === 1) next.s1 = val === "" ? "" : Number(val);
+  else next.s2 = val === "" ? "" : Number(val);
+
+  if (next.s1 !== "" && next.s2 !== "" && !isNaN(next.s1) && !isNaN(next.s2)) {
+    if (next.s1 > next.s2) next.winner = g.team1;
+    else if (next.s2 > next.s1) next.winner = g.team2;
+  }
+  appState.overrides[gameId] = next;
+  saveState();
+  renderStandings();
+  renderSchedule();
+}
+
+function updateGameNote(gameId, noteVal) {
+  const g = SCHEDULE.find(x => x.id === gameId);
+  if (!g) return;
+  const curr = getGameResult(g) || { s1: "", s2: "", winner: "", note: "" };
+  appState.overrides[gameId] = { ...curr, note: noteVal.trim() };
+  saveState();
+}
+
+function clearGameResult(gameId) {
+  appState.overrides[gameId] = null;
+  saveState();
+  renderStandings();
+  renderSchedule();
+  showToast(`已清除 ${gameId} 的比賽結果`);
+}
+
+// ============================================================================
+// 6. METHOD 2 — AI IG SCREENSHOT PARSER (GEMINI API)
+// ============================================================================
+function setupAiUploadHandlers() {
+  const dropZone = document.getElementById("dropZone");
+
+  dropZone.addEventListener("dragover", e => {
+    e.preventDefault();
+    dropZone.classList.add("border-indigo-400", "bg-indigo-950/20");
+  });
+  dropZone.addEventListener("dragleave", () => {
+    dropZone.classList.remove("border-indigo-400", "bg-indigo-950/20");
+  });
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropZone.classList.remove("border-indigo-400", "bg-indigo-950/20");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleImageFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  window.addEventListener("paste", e => {
+    if (currentTab !== "ai") return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) handleImageFile(file);
+        break;
+      }
+    }
+  });
+}
+
+function handleImageFile(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    showToast("請上傳有效的圖片檔案", "⚠️");
+    return;
+  }
+  aiImageMime = file.type;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    aiImageBase64 = dataUrl.split(",")[1];
+    document.getElementById("aiPreviewImg").src = dataUrl;
+    document.getElementById("aiPreviewContainer").classList.remove("hidden");
+    document.getElementById("aiParsedList").innerHTML =
+      `<p class="text-xs text-slate-400 py-6 text-center">圖片已載入！請點擊左側「開始 AI 辨識戰績」。</p>`;
+    document.getElementById("aiApplyBar").classList.add("hidden");
+    showToast("截圖已載入，點擊「開始 AI 辨識戰績」即可解析");
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearAiImage() {
+  aiImageBase64 = null;
+  aiParsedRows = [];
+  document.getElementById("aiFileInput").value = "";
+  document.getElementById("aiPreviewContainer").classList.add("hidden");
+}
+
+function toggleApiKeyInput() {
+  const p = document.getElementById("apiKeyPanel");
+  p.classList.toggle("hidden");
+  document.getElementById("customApiKeyInput").value = appState.customApiKey || "";
+}
+
+function saveCustomApiKey() {
+  appState.customApiKey = document.getElementById("customApiKeyInput").value.trim();
+  saveState();
+  document.getElementById("apiKeyPanel").classList.add("hidden");
+  showToast("已儲存自訂 API Key");
+}
+
+async function fetchWithBackoff(url, options, maxRetries = 4) {
+  let delay = 1000;
+  for (let i = 0; i <= maxRetries; i++) {
+    const res = await fetch(url, options);
+    if (res.ok) return res;
+    if (res.status === 429 || res.status >= 500) {
+      if (i < maxRetries) {
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+        continue;
+      }
+    }
+    const errText = await res.text();
+    throw new Error(`API 錯誤 (${res.status}): ${errText.slice(0, 120)}`);
+  }
+}
+
+async function runAiRecognition() {
+  if (!aiImageBase64) return;
+  const loadingEl = document.getElementById("aiLoadingState");
+  const listEl = document.getElementById("aiParsedList");
+  const btn = document.getElementById("aiParseBtn");
+
+  loadingEl.classList.remove("hidden");
+  listEl.innerHTML = "";
+  btn.disabled = true;
+  btn.classList.add("opacity-60");
+
+  const prompt = `你是「中正大學籃球聯盟賽 (CCUBL)」IG 戰績貼文截圖解析專家。
+請辨識圖片中的每一場比賽，並將隊名嚴格對應到以下標準清單：
+正式隊伍(31隊)：${OFFICIAL_TEAMS.join("、")}
+贊助商隊伍(2隊)：${SPONSOR_TEAMS.join("、")}
+
+簡稱對應提示：
+- 圖片若寫「資工A」→「中正資工A」、「財金系所」→「中正財金」、「數學系所」→「中正數學」、「電機系所」→「中正電機」、「資管系所」→「中正資管」、「社會」→「南華社會」、「資外」→「南華資外」、「體育」→「嘉大體育」、「數中」→「嘉大數中」、「特輔」→「嘉大特輔」、「頂捷」→「頂捷(贊助)」、「大林」→「大林(贊助)」。
+- winner 必須是 team1 或 team2 其中之一。
+- note 請整理貼文中的重點得分球員（如「吳彥杰(24)、李科宏(18)」），若無則回傳空字串 ""。
+
+請嚴格回傳 JSON 陣列。`;
+
+  const apiKey = appState.customApiKey || "";
+  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+  const payload = {
+    contents: [{
+      role: "user",
+      parts: [
+        { text: prompt },
+        { inlineData: { mimeType: aiImageMime, data: aiImageBase64 } }
+      ]
+    }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            team1: { type: "STRING" },
+            team2: { type: "STRING" },
+            score1: { type: "NUMBER" },
+            score2: { type: "NUMBER" },
+            winner: { type: "STRING" },
+            note: { type: "STRING" }
+          },
+          required: ["team1", "team2", "winner"]
+        }
+      }
+    }
+  };
+
+  try {
+    const response = await fetchWithBackoff(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+    const parsed = JSON.parse(rawText);
+
+    aiParsedRows = (Array.isArray(parsed) ? parsed : []).map(item => {
+      const t1 = normalizeTeamName(item.team1);
+      const t2 = normalizeTeamName(item.team2);
+      const sponsor = isSponsorMatch(t1, t2);
+      let w = normalizeTeamName(item.winner);
+      if (w !== t1 && w !== t2) {
+        w = (Number(item.score2) > Number(item.score1)) ? t2 : t1;
+      }
+      return {
+        checked: true,
+        team1: t1,
+        team2: t2,
+        score1: item.score1 ?? "",
+        score2: item.score2 ?? "",
+        winner: w,
+        note: item.note || "",
+        isSponsor: sponsor
+      };
+    });
+
+    renderAiParsedRows();
+    if (aiParsedRows.length > 0) {
+      showToast(`AI 成功辨識出 ${aiParsedRows.length} 場比賽！請核對後套用`);
+    } else {
+      showToast("未在圖片中辨識出比賽結果，可嘗試手動補列", "⚠️");
+    }
+  } catch (err) {
+    console.error(err);
+    listEl.innerHTML = `<div class="p-4 rounded-xl bg-rose-950/50 border border-rose-700 text-xs text-rose-200">
+      辨識失敗：${escapeHtml(err.message)}<br/>若你是在本機或 GitHub Pages 開啟，請點擊上方「⚙️ 自訂 API Key」填入免費的 Gemini API Key。
+    </div>`;
+  } finally {
+    loadingEl.classList.add("hidden");
+    btn.disabled = false;
+    btn.classList.remove("opacity-60");
+  }
+}
+
+function normalizeTeamName(input) {
+  if (!input) return OFFICIAL_TEAMS[0];
+  const s = String(input).trim().replace("系所", "");
+  if (ALL_TEAMS.includes(s)) return s;
+  if (s.includes("頂捷")) return "頂捷(贊助)";
+  if (s.includes("大林")) return "大林(贊助)";
+  const found = ALL_TEAMS.find(name => name.includes(s) || s.includes(name.replace(/^(中正|南華|嘉大)/, "")));
+  return found || OFFICIAL_TEAMS[0];
+}
+
+function findMatchedGame(t1, t2) {
+  // Prefer unplayed game first, then any matching game
+  return SCHEDULE.find(g =>
+    !getGameResult(g)?.winner &&
+    ((g.team1 === t1 && g.team2 === t2) || (g.team1 === t2 && g.team2 === t1))
+  ) || SCHEDULE.find(g =>
+    (g.team1 === t1 && g.team2 === t2) || (g.team1 === t2 && g.team2 === t1)
+  );
+}
+
+function renderAiParsedRows() {
+  const listEl = document.getElementById("aiParsedList");
+  const applyBar = document.getElementById("aiApplyBar");
+
+  if (aiParsedRows.length === 0) {
+    listEl.innerHTML = `<p class="text-xs text-slate-500 py-6 text-center">目前無辨識列，可點擊右上角「＋ 手動補列」。</p>`;
+    applyBar.classList.add("hidden");
+    return;
+  }
+
+  applyBar.classList.remove("hidden");
+  listEl.innerHTML = aiParsedRows.map((row, idx) => {
+    const sponsor = isSponsorMatch(row.team1, row.team2);
+    row.isSponsor = sponsor;
+    const matched = findMatchedGame(row.team1, row.team2);
+
+    return `
+      <div class="bg-cardSurface border ${sponsor ? 'border-amber-500/40' : 'border-borderSubtle'} rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex flex-wrap items-center gap-2 text-xs font-semibold ${sponsor ? 'text-amber-300' : 'text-slate-200'} cursor-pointer">
+            <input type="checkbox" ${row.checked ? 'checked' : ''} onchange="aiParsedRows[${idx}].checked = this.checked" class="rounded accent-emerald-500 w-4 h-4" />
+            <span>場次 #${idx + 1}</span>
+            ${matched
+              ? `<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">對應 ${matched.id} (${matched.dateLabel})</span>`
+              : `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">未找到對應賽程</span>`
+            }
+            ${sponsor ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">贊助商不計戰績</span>' : ''}
+          </label>
+          <button onclick="aiParsedRows.splice(${idx},1); renderAiParsedRows();" class="text-xs text-slate-500 hover:text-rose-400">✕ 刪除</button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2 items-center text-xs">
+          <select onchange="updateAiRowTeam(${idx}, 1, this.value)" class="col-span-4 bg-[#0f1422] border border-borderSubtle rounded-lg px-2 py-1.5 text-white">
+            ${ALL_TEAMS.map(n => `<option value="${n}" ${n===row.team1?'selected':''}>${n}</option>`).join("")}
+          </select>
+          <input type="number" value="${row.score1}" placeholder="分" onchange="aiParsedRows[${idx}].score1=this.value" class="col-span-2 bg-[#0f1422] border border-borderSubtle rounded-lg px-1.5 py-1.5 text-center font-mono text-white" />
+          <input type="number" value="${row.score2}" placeholder="分" onchange="aiParsedRows[${idx}].score2=this.value" class="col-span-2 bg-[#0f1422] border border-borderSubtle rounded-lg px-1.5 py-1.5 text-center font-mono text-white" />
+          <select onchange="updateAiRowTeam(${idx}, 2, this.value)" class="col-span-4 bg-[#0f1422] border border-borderSubtle rounded-lg px-2 py-1.5 text-white">
+            ${ALL_TEAMS.map(n => `<option value="${n}" ${n===row.team2?'selected':''}>${n}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400">勝隊：</span>
+          <button onclick="aiParsedRows[${idx}].winner='${row.team1}'; renderAiParsedRows();" class="px-2.5 py-1 rounded-lg border ${row.winner===row.team1 ? 'bg-emerald-600/30 border-emerald-500 text-emerald-300 font-bold' : 'bg-[#0f1422] border-borderSubtle text-slate-400'}">
+            ${row.team1}
+          </button>
+          <button onclick="aiParsedRows[${idx}].winner='${row.team2}'; renderAiParsedRows();" class="px-2.5 py-1 rounded-lg border ${row.winner===row.team2 ? 'bg-emerald-600/30 border-emerald-500 text-emerald-300 font-bold' : 'bg-[#0f1422] border-borderSubtle text-slate-400'}">
+            ${row.team2}
+          </button>
+          <input type="text" value="${escapeHtml(row.note)}" placeholder="得分球員備註..." onchange="aiParsedRows[${idx}].note=this.value" class="flex-1 min-w-[140px] bg-[#0f1422] border border-borderSubtle rounded-lg px-2 py-1 text-[11px] text-slate-200" />
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function updateAiRowTeam(idx, side, newTeam) {
+  const row = aiParsedRows[idx];
+  if (side === 1) row.team1 = newTeam; else row.team2 = newTeam;
+  if (row.winner !== row.team1 && row.winner !== row.team2) row.winner = row.team1;
+  renderAiParsedRows();
+}
+
+function addEmptyAiRow() {
+  aiParsedRows.push({
+    checked: true,
+    team1: OFFICIAL_TEAMS[0],
+    team2: OFFICIAL_TEAMS[1],
+    score1: "",
+    score2: "",
+    winner: OFFICIAL_TEAMS[0],
+    note: "",
+    isSponsor: false
+  });
+  renderAiParsedRows();
+}
+
+function applyAiResults() {
+  let appliedCount = 0;
+
+  aiParsedRows.forEach(row => {
+    if (!row.checked) return;
+    const matched = findMatchedGame(row.team1, row.team2);
+    if (!matched) return;
+
+    const sameOrder = matched.team1 === row.team1;
+    appState.overrides[matched.id] = {
+      s1: sameOrder ? (row.score1 === "" ? "" : Number(row.score1)) : (row.score2 === "" ? "" : Number(row.score2)),
+      s2: sameOrder ? (row.score2 === "" ? "" : Number(row.score2)) : (row.score1 === "" ? "" : Number(row.score1)),
+      winner: row.winner,
+      note: row.note || ""
+    };
+    appliedCount++;
+  });
+
+  if (appliedCount === 0) {
+    showToast("沒有可套用的對應賽程，請確認隊名是否正確", "⚠️");
+    return;
+  }
+
+  saveState();
+  renderStandings();
+  renderSchedule();
+  switchTab("standings");
+  showToast(`已成功套用 ${appliedCount} 場比賽，戰績與勝差已即時重算！`);
+}
+
+// ============================================================================
+// 7. MODALS: TEAM DETAIL, BACKUP/RESTORE, RESET
+// ============================================================================
+function openTeamModal(teamName) {
+  const standings = computeStandings();
+  const team = [...standings.E, ...standings.W].find(t => t.name === teamName);
+  if (!team) return;
+
+  const divList = standings[team.div];
+  const divName = team.div === "E" ? "東區" : "西區";
+  const gb6 = calcRelativeGb(team, divList[5]);
+  const gb10 = calcRelativeGb(team, divList[9]);
+
+  const teamGames = SCHEDULE.filter(g => g.team1 === teamName || g.team2 === teamName);
+  const completed = teamGames.filter(g => !!getGameResult(g)?.winner);
+  const upcoming = teamGames.filter(g => !getGameResult(g)?.winner);
+
+  document.getElementById("teamModalHeader").innerHTML = `
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded text-xs font-bold ${team.div==='E'?'bg-eastHeader':'bg-westHeader'} text-white">${divName} #${team.rank}</span>
+        <h3 class="text-lg font-black text-white">${team.name}</h3>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">
+        戰績：<b class="text-emerald-400">${team.w}勝</b> <b class="text-rose-400">${team.l}負</b>（勝率 ${formatPct(team.pct)}）<br/>
+        距第1名：${formatGb(team.gb)}｜距第6名：${gb6 <= 0 ? '領先 '+formatGb(Math.abs(gb6)) : '落後 '+formatGb(gb6)}｜距第10名：${gb10 <= 0 ? '領先 '+formatGb(Math.abs(gb10)) : '落後 '+formatGb(gb10)}
+      </p>
+    </div>
+    <button onclick="closeTeamModal()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+  `;
+
+  document.getElementById("teamModalBody").innerHTML = `
+    <div class="space-y-2">
+      <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">✅ 已完賽對戰紀錄 (${completed.length})</h4>
+      ${completed.length === 0
+        ? `<p class="text-xs text-slate-500 bg-[#0f1422] rounded-xl p-3">尚無已完賽紀錄。</p>`
+        : `<div class="space-y-2">${completed.map(g => {
+            const res = getGameResult(g);
+            const isT1 = g.team1 === teamName;
+            const opp = isT1 ? g.team2 : g.team1;
+            const myScore = isT1 ? res.s1 : res.s2;
+            const oppScore = isT1 ? res.s2 : res.s1;
+            const won = res.winner === teamName;
+            const scoreStr = (myScore !== "" && oppScore !== "") ? `${myScore} : ${oppScore}` : "已完賽";
+            return `
+              <div class="bg-[#0f1422] border border-borderSubtle rounded-xl px-3.5 py-2.5 text-xs space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-slate-500 font-mono">${g.dateLabel}</span>
+                    <span class="text-slate-200 font-semibold">vs ${opp}</span>
+                    ${g.isSponsor ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">贊助不計</span>' : ''}
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-mono font-bold text-white">${scoreStr}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${won ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
+                      ${won ? '勝' : '負'}
+                    </span>
+                  </div>
+                </div>
+                ${res.note ? `<div class="text-[11px] text-slate-400">🏀 得分亮點：${escapeHtml(res.note)}</div>` : ''}
+              </div>
+            `;
+          }).join("")}</div>`
+      }
+    </div>
+
+    <div class="space-y-2">
+      <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider">📅 後續未開賽賽程 (${upcoming.length})</h4>
+      ${upcoming.length === 0
+        ? `<p class="text-xs text-slate-500 bg-[#0f1422] rounded-xl p-3">本季已無剩餘未賽場次。</p>`
+        : `<div class="space-y-1.5">${upcoming.map(g => {
+            const opp = g.team1 === teamName ? g.team2 : g.team1;
+            return `
+              <div class="flex items-center justify-between bg-[#0f1422] border border-borderSubtle rounded-lg px-3 py-2 text-xs">
+                <span class="text-slate-400">${g.dateLabel} <span class="text-slate-500">${g.time}</span></span>
+                <span class="font-semibold text-slate-200">
+                  vs ${opp} ${g.isSponsor ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">贊助不計</span>' : ''}
+                </span>
+              </div>
+            `;
+          }).join("")}</div>`
+      }
+    </div>
+  `;
+
+  document.getElementById("teamModal").classList.remove("hidden");
+}
+
+function closeTeamModal() { document.getElementById("teamModal").classList.add("hidden"); }
+function openBackupModal() { document.getElementById("backupModal").classList.remove("hidden"); }
+function closeBackupModal() { document.getElementById("backupModal").classList.add("hidden"); }
+function openResetConfirm() { document.getElementById("resetModal").classList.remove("hidden"); }
+function closeResetConfirm() { document.getElementById("resetModal").classList.add("hidden"); }
+
+function exportBackup() {
+  const exportData = {
+    pinnedTeam: appState.pinnedTeam,
+    overrides: appState.overrides,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ccubl-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("已匯出戰績備份檔");
+}
+
+function importBackup(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (typeof data !== "object") throw new Error("格式錯誤");
+      appState.pinnedTeam = data.pinnedTeam ?? appState.pinnedTeam;
+      appState.overrides = data.overrides || {};
+      saveState();
+      renderStandings();
+      renderSchedule();
+      closeBackupModal();
+      showToast("已成功還原戰績備份！");
+    } catch (err) {
+      showToast("備份檔格式不正確", "⚠️");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function confirmReset() {
+  appState.overrides = {};
+  saveState();
+  closeResetConfirm();
+  renderStandings();
+  renderSchedule();
+  showToast("已重設為 12/10 基準（142 場真實比分）");
+}
+
+// ============================================================================
+// 8. TAB SWITCHING & UTILITIES
+// ============================================================================
+function switchTab(tab) {
+  currentTab = tab;
+  ["standings", "upcoming", "schedule", "ai"].forEach(t => {
+    document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+    const btn = document.getElementById(`tab-${t}`);
+    if (t === tab) {
+      btn.classList.add("border-amber-400", "text-amber-400");
+      btn.classList.remove("border-transparent", "text-slate-400");
+    } else {
+      btn.classList.remove("border-amber-400", "text-amber-400");
+      btn.classList.add("border-transparent", "text-slate-400");
+    }
+  });
+  if (tab === "upcoming") renderUpcoming();
+}
+
+let toastTimer = null;
+function showToast(msg, icon = "✅") {
+  const el = document.getElementById("toast");
+  document.getElementById("toastIcon").textContent = icon;
+  document.getElementById("toastMsg").textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+// ============================================================================
+// 9. INIT
+// ============================================================================
+window.addEventListener("DOMContentLoaded", () => {
+  loadState();
+  initUpcomingDropdown();
+  initScheduleDropdowns();
+  setupAiUploadHandlers();
+  setUpcomingRange("future");
+  setScheduleStatus("unplayed");
+  renderStandings();
+});
+</script>
+</body>
+</html>

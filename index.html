@@ -27,7 +27,7 @@
           }
         }
       }
-    }
+    };
   </script>
   <style>
     body {
@@ -66,9 +66,9 @@
             <span id="dataStatusBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-emerald-300 font-medium">
               已收錄 142 場真實比分 · 125 正式 / 17 贊助 · 截至 2026/12/10
             </span>
-            <span class="px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-sky-300 font-medium" title="未來可無痛升級串接 Google Sheets 雲端同步">
-              ☁️ 雲端同步：本機模式
-            </span>
+            <button id="cloudStatusBadge" onclick="openCloudModal()" class="px-2.5 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-sky-300 font-medium transition cursor-pointer">
+              ☁️ 雲端：未設定（點此設定）
+            </button>
           </div>
         </div>
       </div>
@@ -78,11 +78,14 @@
         <button onclick="switchTab('ai')" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
           <span>🤖</span> AI 截圖更新
         </button>
+        <button onclick="openCloudModal()" class="px-3 py-2 rounded-lg bg-sky-700/80 hover:bg-sky-600 border border-sky-500/40 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
+          <span>☁️</span> 雲端同步
+        </button>
         <button onclick="openBackupModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-borderSubtle text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
           <span>💾</span> 備份/還原
         </button>
         <button onclick="openResetConfirm()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-borderSubtle hover:border-rose-700 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
-          <span>🔄</span> 重設為 12/10 基準 (142場)
+          <span>🔄</span> 重設為 12/10 基準
         </button>
       </div>
     </div>
@@ -251,7 +254,7 @@
         </div>
       </div>
 
-      <!-- SOS (Strength of Schedule) Analysis Card (Visible when a specific official team is selected) -->
+      <!-- SOS (Strength of Schedule) Analysis Card -->
       <div id="upcomingSosCard" class="hidden bg-cardSurface border border-indigo-500/40 rounded-2xl p-4 shadow-xl">
         <!-- Rendered by JS -->
       </div>
@@ -314,7 +317,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: AI SCREENSHOT PARSER ==================== -->
+    <!-- ==================== TAB 4: AI SCREENSHOT PARSER ==================== -->
     <section id="view-ai" class="hidden space-y-5 fade-in">
       <div class="bg-cardSurface border border-borderSubtle rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -323,7 +326,7 @@
               <span>🤖</span> AI 截圖辨識更新（IG 戰報專用）
             </h2>
             <p class="text-xs text-slate-400 mt-1">
-              直接在此頁面按 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono">Ctrl + V</kbd> 貼上 IG 貼文／限動截圖，或拖曳上傳圖片。AI 會自動辨識隊名、比分與得分球員，並自動對應未開賽場次。
+              直接在此頁面按 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono">Ctrl + V</kbd> 貼上 IG 貼文／限動截圖，或拖曳上傳圖片。AI 會自動辨識隊名、比分與得分球員，並自動對應未開賽場次；若已解鎖雲端管理員，套用後會自動寫入 Google 試算表。
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -335,7 +338,7 @@
 
         <div id="apiKeyPanel" class="hidden bg-[#0f1422] border border-borderSubtle rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center gap-2">
           <label class="text-xs text-slate-300 shrink-0">Gemini API Key：</label>
-          <input id="customApiKeyInput" type="password" placeholder="留空則使用環境預設金鑰；上傳 GitHub Pages 後請填入免費 API Key" class="flex-1 w-full bg-cardSurface border border-borderSubtle rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+          <input id="customApiKeyInput" type="password" placeholder="請填入你的免費 Gemini API Key" class="flex-1 w-full bg-cardSurface border border-borderSubtle rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
           <div class="flex items-center gap-2 shrink-0">
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:text-indigo-300 underline">免費申請 ↗</a>
             <button onclick="saveCustomApiKey()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">儲存</button>
@@ -404,7 +407,7 @@
 
   <!-- Footer -->
   <footer class="border-t border-borderSubtle/60 py-4 text-center text-xs text-slate-500">
-    中正大學聯盟賽 CCUBL 即時戰績與賽程追蹤系統｜100% 真實比分動態計算 · 支援 JSON 備份與 AI 截圖更新
+    中正大學聯盟賽 CCUBL 即時戰績與賽程追蹤系統｜100% 真實比分動態計算 · 支援 Google Sheets 雲端同步與 AI 截圖更新
   </footer>
 
   <!-- ==================== MODALS ==================== -->
@@ -448,7 +451,7 @@
     <div class="bg-cardSurface border border-borderSubtle rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl fade-in">
       <h3 class="text-base font-bold text-rose-400">🔄 重設為 12/10 基準 (142場)？</h3>
       <p class="text-xs text-slate-300 leading-relaxed">
-        這將會清除你在本機手動修改或新增的戰績，並恢復成內建的 142 場真實比分基準（125 正式 / 17 贊助，釘選隊伍會保留）。
+        這將會清除你在本機手動修改或新增的戰績，並恢復成內建的 142 場真實比分基準（125 正式 / 17 贊助，釘選隊伍與雲端設定會保留）。
       </p>
       <div class="flex justify-end gap-2">
         <button onclick="closeResetConfirm()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">取消</button>
@@ -492,6 +495,45 @@
     </div>
   </div>
 
+  <!-- Cloud Sync & Admin Modal -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeCloudModal()">
+    <div class="bg-cardSurface border border-borderSubtle rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2"><span>☁️</span> Google Sheets 雲端同步與管理員</h3>
+          <p id="cloudModalStatus" class="text-xs text-slate-400 mt-0.5">尚未設定雲端網址</p>
+        </div>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="space-y-1">
+          <label for="cloudUrlInput" class="text-xs font-semibold text-slate-300">Google Apps Script 網頁應用程式網址：</label>
+          <input id="cloudUrlInput" type="url" placeholder="https://script.google.com/macros/s/....../exec" class="w-full bg-[#0f1422] border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400 font-mono" />
+          <p class="text-[11px] text-slate-500">💡 把部署好的網址貼進 <code class="text-amber-400">index.html</code> 裡的 <code class="text-amber-400">DEFAULT_CLOUD_URL</code> 並更新至 GitHub，所有隊友打開網站就會自動同步！</p>
+        </div>
+
+        <div class="space-y-1">
+          <label for="adminPwdInput" class="text-xs font-semibold text-slate-300">管理員密碼（僅存於你自己的瀏覽器，寫入雲端用）：</label>
+          <input id="adminPwdInput" type="password" placeholder="訪客請留空；管理員請輸入 Code.gs 設定的密碼" class="w-full bg-[#0f1422] border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+          <p class="text-[11px] text-slate-500">🔓 解鎖管理員後，你在「AI 截圖辨識」或「手動填比分」做的更新都會自動寫入 Google 試算表。</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-borderSubtle">
+        <button onclick="saveCloudConfig()" class="flex-1 py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm transition shadow">
+          💾 儲存並從雲端同步
+        </button>
+        <button onclick="pushAllLocalToCloud()" class="py-2.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold text-xs sm:text-sm transition">
+          ⬆️ 推送本機變更
+        </button>
+        <button onclick="logoutAdmin()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition" title="清除本機儲存的管理員密碼">
+          🔒 登出
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 border border-emerald-500/60 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2.5">
     <span id="toastIcon">✅</span>
@@ -500,8 +542,11 @@
 
 <script>
 // ============================================================================
-// 1. DIVISIONS, TEAMS, COMPLETE 256-GAME SCHEDULE & 142 REAL RESULTS
+// 1. CLOUD CONFIG, DIVISIONS, TEAMS, COMPLETE 256-GAME SCHEDULE & 142 REAL RESULTS
 // ============================================================================
+// 👇 已綁定你的 Google Apps Script 雲端同步網址，上傳覆蓋 GitHub 後全聯盟就會自動同步！
+const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbxruGeW8v5S34p2uIJG3jYptkVsxev_6cFYoYYNnmdeJsbDK6NvS2sA5_Nr0GelbGos7A/exec";
+
 const EAST_TEAMS = [
   '中正機械所A','中正機械A','中正通訊','中正經濟','中正物理','南華社會','中正勞工','中正化生',
   '中正財金','中正政傳','中正企管A','中正化工','中正法律B','嘉大數中','嘉大特輔','中正資工B'
@@ -514,7 +559,7 @@ const SPONSOR_TEAMS = ['頂捷(贊助)', '大林(贊助)'];
 const OFFICIAL_TEAMS = [...EAST_TEAMS, ...WEST_TEAMS];
 const ALL_TEAMS = [...OFFICIAL_TEAMS, ...SPONSOR_TEAMS];
 
-// Complete 256-game schedule: [id, week, iso_date, date_label, time, t1, t2, is_sponsor]
+// Complete 256-game real Excel schedule: [id, week, iso_date, date_label, time, t1, t2, is_sponsor]
 const RAW_SCHEDULE = [
   ["G001","第1週","2026-10-05","10月5日(一)","19:00~19:50","中正企管A","中正資工B",0],
   ["G002","第1週","2026-10-06","10月6日(二)","19:00~19:50","中正勞工","中正化工",0],
@@ -786,14 +831,22 @@ const SCHEDULE = RAW_SCHEDULE.map(g => ({
 })).sort((a, b) => a.isoDate.localeCompare(b.isoDate) || a.time.localeCompare(b.time));
 
 // ============================================================================
-// 2. STATE & LOCALSTORAGE (ccubl_results_v2)
+// 2. STATE & LOCALSTORAGE (ccubl_results_v2) + CLOUD SYNC
 // ============================================================================
 const STORAGE_KEY = "ccubl_results_v2";
 
 let appState = {
   pinnedTeam: "",
   overrides: {}, // { [gameId]: { s1: number|"", s2: number|"", winner: string, note: string } | null (explicitly cleared) }
-  customApiKey: ""
+  customApiKey: "",
+  cloudUrl: "",
+  adminPassword: ""
+};
+
+let cloudSyncState = {
+  status: "idle", // idle | syncing | synced | error
+  lastSyncedAt: "",
+  cloudCount: 0
 };
 
 let currentTab = "standings";
@@ -812,6 +865,8 @@ function loadState() {
       appState.pinnedTeam = parsed.pinnedTeam || "";
       appState.overrides = parsed.overrides || {};
       appState.customApiKey = parsed.customApiKey || "";
+      appState.cloudUrl = parsed.cloudUrl || "";
+      appState.adminPassword = parsed.adminPassword || "";
     }
   } catch (e) {
     console.warn("Failed to load state:", e);
@@ -843,11 +898,453 @@ function getGameResult(g) {
   return null;
 }
 
+// ============================================================================
+// 2B. GOOGLE SHEETS CLOUD SYNC (APPS SCRIPT)
+// ============================================================================
+function getActiveCloudUrl() {
+  return (appState.cloudUrl || DEFAULT_CLOUD_URL || "").trim();
+}
+
+function isAdminUnlocked() {
+  return Boolean(getActiveCloudUrl() && appState.adminPassword);
+}
+
+function updateCloudBadge() {
+  const badge = document.getElementById("cloudStatusBadge");
+  const modalStatus = document.getElementById("cloudModalStatus");
+  if (!badge) return;
+  const url = getActiveCloudUrl();
+
+  if (!url) {
+    badge.className = "px-2.5 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition cursor-pointer";
+    badge.textContent = "☁️ 雲端：未設定（點此設定）";
+    if (modalStatus) modalStatus.textContent = "目前為本機模式，尚未連結 Google 試算表";
+    return;
+  }
+
+  if (cloudSyncState.status === "syncing") {
+    badge.className = "px-2.5 py-0.5 rounded-full bg-sky-950/80 border border-sky-600/50 text-sky-300 font-medium transition cursor-pointer";
+    badge.textContent = "🔄 正在與 Google 雲端同步...";
+    if (modalStatus) modalStatus.textContent = "正在連線 Google Sheets...";
+    return;
+  }
+
+  if (cloudSyncState.status === "error") {
+    badge.className = "px-2.5 py-0.5 rounded-full bg-rose-950/80 border border-rose-600/50 text-rose-300 font-medium transition cursor-pointer";
+    badge.textContent = "⚠️ 雲端連線失敗（點此檢查）";
+    if (modalStatus) modalStatus.textContent = "無法連線至 Google Apps Script，請確認網址與部署權限為「所有人」";
+    return;
+  }
+
+  const roleText = isAdminUnlocked() ? "🔓 管理員" : "訪客唯讀";
+  badge.className = isAdminUnlocked()
+    ? "px-2.5 py-0.5 rounded-full bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-500/50 text-emerald-300 font-medium transition cursor-pointer"
+    : "px-2.5 py-0.5 rounded-full bg-sky-950/80 hover:bg-sky-900/80 border border-sky-500/50 text-sky-300 font-medium transition cursor-pointer";
+  badge.textContent = `☁️ 雲端已同步（${roleText}）`;
+  if (modalStatus) {
+    modalStatus.textContent = `已連線 Google Sheets（雲端紀錄 ${cloudSyncState.cloudCount} 筆 · ${roleText}` +
+      (cloudSyncState.lastSyncedAt ? ` · 更新於 ${cloudSyncState.lastSyncedAt}` : "") + "）";
+  }
+}
+
+async function pullFromCloud(silent = false) {
+  const url = getActiveCloudUrl();
+  if (!url) {
+    updateCloudBadge();
+    return false;
+  }
+  cloudSyncState.status = "syncing";
+  updateCloudBadge();
+
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const res = await fetch(`${url}${sep}action=get&t=${Date.now()}`, {
+      method: "GET",
+      redirect: "follow"
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "雲端回應錯誤");
+
+    const cloudResults = data.results || {};
+    appState.overrides = { ...appState.overrides, ...cloudResults };
+    saveState();
+
+    cloudSyncState.status = "synced";
+    cloudSyncState.cloudCount = Object.keys(cloudResults).length;
+    cloudSyncState.lastSyncedAt = data.updatedAt || new Date().toLocaleTimeString("zh-TW", { hour12: false });
+    updateCloudBadge();
+
+    renderStandings();
+    renderUpcoming();
+    renderSchedule();
+    if (!silent) showToast(`☁️ 已從 Google 雲端同步最新戰績（共 ${cloudSyncState.cloudCount} 筆雲端更新）`);
+    return true;
+  } catch (err) {
+    console.error("Cloud pull failed:", err);
+    cloudSyncState.status = "error";
+    updateCloudBadge();
+    if (!silent) showToast(`雲端讀取失敗：${err.message}`, "⚠️");
+    return false;
+  }
+}
+
+async function pushGamesToCloud(items) {
+  const url = getActiveCloudUrl();
+  if (!url || !appState.adminPassword || !items || items.length === 0) return;
+
+  cloudSyncState.status = "syncing";
+  updateCloudBadge();
+
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        password: appState.adminPassword,
+        action: "upsert",
+        items: items
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "寫入失敗");
+
+    cloudSyncState.status = "synced";
+    cloudSyncState.lastSyncedAt = data.updatedAt || new Date().toLocaleTimeString("zh-TW", { hour12: false });
+    updateCloudBadge();
+    showToast(`☁️ 已自動同步 ${items.length} 場比賽至 Google 雲端！`);
+  } catch (err) {
+    console.error("Cloud push failed:", err);
+    cloudSyncState.status = "error";
+    updateCloudBadge();
+    showToast(`⚠️ 雲端寫入失敗：${err.message}`, "⚠️");
+  }
+}
+
+function openCloudModal() {
+  document.getElementById("cloudUrlInput").value = getActiveCloudUrl();
+  document.getElementById("adminPwdInput").value = appState.adminPassword || "";
+  updateCloudBadge();
+  document.getElementById("cloudModal").classList.remove("hidden");
+}
+
+function closeCloudModal() {
+  document.getElementById("cloudModal").classList.add("hidden");
+}
+
+async function saveCloudConfig() {
+  const urlVal = document.getElementById("cloudUrlInput").value.trim();
+  const pwdVal = document.getElementById("adminPwdInput").value.trim();
+  appState.cloudUrl = urlVal;
+  appState.adminPassword = pwdVal;
+  saveState();
+  updateCloudBadge();
+
+  if (getActiveCloudUrl()) {
+    const ok = await pullFromCloud(false);
+    if (ok) closeCloudModal();
+  } else {
+    closeCloudModal();
+    showToast("已切換回本機模式");
+  }
+}
+
+async function pushAllLocalToCloud() {
+  const url = document.getElementById("cloudUrlInput").value.trim() || getActiveCloudUrl();
+  const pwd = document.getElementById("adminPwdInput").value.trim() || appState.adminPassword;
+  if (!url || !pwd) {
+    showToast("請先填入雲端網址與管理員密碼", "⚠️");
+    return;
+  }
+  appState.cloudUrl = url;
+  appState.adminPassword = pwd;
+  saveState();
+
+  const entries = Object.entries(appState.overrides);
+  if (entries.length === 0) {
+    showToast("目前本機沒有額外新增或修改的比賽紀錄", "ℹ️");
+    return;
+  }
+  const items = entries.map(([gameId, data]) => ({ gameId, data }));
+  await pushGamesToCloud(items);
+}
+
+function logoutAdmin() {
+  appState.adminPassword = "";
+  document.getElementById("adminPwdInput").value = "";
+  saveState();
+  updateCloudBadge();
+  showToast("已登出管理員模式（切換為唯讀）", "🔒");
+}
+
 function jumpToUpcomingTeam(teamName) {
   document.getElementById("upcomingTeamFilter").value = teamName;
   document.getElementById("upcomingDivFilter").value = "";
   setUpcomingRange("future");
   switchTab("upcoming");
+}
+
+// ============================================================================
+// 3. 100% DYNAMIC STANDINGS ENGINE
+// ============================================================================
+function computeStandings() {
+  const stats = {};
+  EAST_TEAMS.forEach(name => {
+    stats[name] = { name, div: "E", w: 0, l: 0, pf: 0, pa: 0 };
+  });
+  WEST_TEAMS.forEach(name => {
+    stats[name] = { name, div: "W", w: 0, l: 0, pf: 0, pa: 0 };
+  });
+
+  let totalOfficial = 0;
+  let totalSponsor = 0;
+
+  SCHEDULE.forEach(g => {
+    const res = getGameResult(g);
+    if (!res || !res.winner) return;
+
+    if (g.isSponsor || isSponsorMatch(g.team1, g.team2)) {
+      totalSponsor++;
+      return; // Sponsor games excluded from official standings
+    }
+
+    totalOfficial++;
+    const winner = res.winner;
+    const loser = winner === g.team1 ? g.team2 : g.team1;
+
+    if (stats[winner]) stats[winner].w++;
+    if (stats[loser]) stats[loser].l++;
+
+    const hasScores = res.s1 !== "" && res.s2 !== "" && res.s1 !== null && res.s2 !== null && !isNaN(Number(res.s1)) && !isNaN(Number(res.s2));
+    if (hasScores) {
+      const n1 = Number(res.s1);
+      const n2 = Number(res.s2);
+      if (stats[g.team1]) { stats[g.team1].pf += n1; stats[g.team1].pa += n2; }
+      if (stats[g.team2]) { stats[g.team2].pf += n2; stats[g.team2].pa += n1; }
+    }
+  });
+
+  const buildDiv = (divCode) => {
+    const list = Object.values(stats).filter(t => t.div === divCode);
+    list.forEach(t => {
+      const gp = t.w + t.l;
+      t.pct = gp > 0 ? t.w / gp : 0;
+      t.diff = t.pf - t.pa;
+    });
+    // Sort: Win% desc, Wins desc, Point Diff desc
+    list.sort((a, b) => {
+      if (Math.abs(b.pct - a.pct) > 1e-9) return b.pct - a.pct;
+      if (b.w !== a.w) return b.w - a.w;
+      if (b.diff !== a.diff) return b.diff - a.diff;
+      return b.pf - a.pf;
+    });
+    const leader = list[0];
+    list.forEach((t, idx) => {
+      t.rank = idx + 1;
+      t.gb = ((leader.w - t.w) + (t.l - leader.l)) / 2;
+    });
+    return list;
+  };
+
+  const totalLogged = totalOfficial + totalSponsor;
+  document.getElementById("dataStatusBadge").textContent =
+    `已收錄 ${totalLogged} 場真實比分 · ${totalOfficial} 正式 / ${totalSponsor} 贊助 · 共 256 場`;
+
+  return {
+    E: buildDiv("E"),
+    W: buildDiv("W")
+  };
+}
+
+function formatPct(pct) {
+  if (pct >= 1) return "1.000";
+  return pct.toFixed(3).replace(/^0/, "");
+}
+
+function formatGb(gb) {
+  if (Math.abs(gb) < 1e-9) return "-";
+  return Number.isInteger(gb) ? String(gb) : gb.toFixed(1);
+}
+
+function calcRelativeGb(teamA, teamB) {
+  return ((teamB.w - teamA.w) + (teamA.l - teamB.l)) / 2;
+}
+
+// ============================================================================
+// 4. RENDERING: STANDINGS & PINNED "MY TEAM" CARD
+// ============================================================================
+function renderStandings() {
+  const standings = computeStandings();
+  const query = (document.getElementById("standingsSearch").value || "").trim().toLowerCase();
+
+  renderMyTeamCard(standings);
+  renderDivisionTable("eastTableBody", standings.E, query);
+  renderDivisionTable("westTableBody", standings.W, query);
+}
+
+function renderDivisionTable(tbodyId, teams, query) {
+  const tbody = document.getElementById(tbodyId);
+  const filtered = query
+    ? teams.filter(t => t.name.toLowerCase().includes(query))
+    : teams;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">找不到符合「${escapeHtml(query)}」的球隊</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => {
+    const isPinned = appState.pinnedTeam === t.name;
+    const cutoffClass = !query && t.rank === 6 ? "cutoff-green" : (!query && t.rank === 10 ? "cutoff-yellow" : "");
+    const rankColor = t.rank === 1 ? "text-goldRank font-black" : "text-slate-400 font-semibold";
+    const rowHighlight = isPinned ? "bg-amber-500/10" : "hover:bg-cardHover/80";
+
+    return `
+      <tr class="${rowHighlight} ${cutoffClass} transition">
+        <td class="py-2.5 pl-3 pr-1 text-center ${rankColor}">${t.rank}</td>
+        <td class="py-2.5 px-1 text-center">
+          <button onclick="togglePinTeam('${t.name}')" title="${isPinned ? '取消釘選' : '釘選為我的隊伍'}" class="text-base leading-none transition ${isPinned ? 'text-amber-400 scale-110' : 'text-slate-600 hover:text-amber-300'}">
+            ${isPinned ? '★' : '☆'}
+          </button>
+        </td>
+        <td class="py-2.5 px-2">
+          <button onclick="openTeamModal('${t.name}')" class="font-semibold text-slate-100 hover:text-amber-300 transition text-left">
+            ${t.name}
+          </button>
+        </td>
+        <td class="py-2.5 px-1.5 text-center font-bold text-emerald-400">${t.w}</td>
+        <td class="py-2.5 px-1.5 text-center font-bold text-rose-400">${t.l}</td>
+        <td class="py-2.5 px-1.5 text-center font-mono text-slate-200">${formatPct(t.pct)}</td>
+        <td class="py-2.5 pl-1.5 pr-3 text-right font-mono text-slate-300">${formatGb(t.gb)}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function renderMyTeamCard(standings) {
+  const card = document.getElementById("myTeamCard");
+  const allTeams = [...standings.E, ...standings.W];
+
+  if (!appState.pinnedTeam || !allTeams.find(t => t.name === appState.pinnedTeam)) {
+    card.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">⭐</div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">尚未釘選「我的隊伍」</h2>
+            <p class="text-xs text-slate-400">點擊下方任何隊伍旁的 ☆，立即置頂追蹤距離第 1 名、第 6 名（直接晉級）與第 10 名（附加賽）的即時勝差！</p>
+          </div>
+        </div>
+        <select onchange="if(this.value) togglePinTeam(this.value)" class="bg-[#0f1422] border border-amber-500/50 rounded-xl px-3.5 py-2 text-sm text-amber-300 font-semibold focus:outline-none">
+          <option value="">＋ 選擇要追蹤的隊伍...</option>
+          <optgroup label="東區 (16隊)">
+            ${standings.E.map(t => `<option value="${t.name}">${t.name} (#${t.rank} | ${t.w}勝${t.l}負)</option>`).join("")}
+          </optgroup>
+          <optgroup label="西區 (15隊)">
+            ${standings.W.map(t => `<option value="${t.name}">${t.name} (#${t.rank} | ${t.w}勝${t.l}負)</option>`).join("")}
+          </optgroup>
+        </select>
+      </div>
+    `;
+    return;
+  }
+
+  const team = allTeams.find(t => t.name === appState.pinnedTeam);
+  const divList = standings[team.div];
+  const divName = team.div === "E" ? "東區" : "西區";
+  const divBadgeColor = team.div === "E" ? "bg-eastHeader text-emerald-100" : "bg-westHeader text-rose-100";
+
+  const rank6 = divList[5];
+  const rank10 = divList[9];
+  const gbTo6 = calcRelativeGb(team, rank6);
+  const gbTo10 = calcRelativeGb(team, rank10);
+
+  const renderCutoffStatus = (gb, targetRank) => {
+    if (team.rank <= targetRank) {
+      if (Math.abs(gb) < 1e-9) return `<span class="text-emerald-400 font-bold">目前在線內（平手）</span>`;
+      const lead = Math.abs(gb);
+      return `<span class="text-emerald-400 font-bold">領先 ${Number.isInteger(lead) ? lead : lead.toFixed(1)} 場</span>`;
+    } else {
+      if (Math.abs(gb) < 1e-9) return `<span class="text-amber-400 font-bold">平手（比勝率）</span>`;
+      return `<span class="text-rose-400 font-bold">落後 ${Number.isInteger(gb) ? gb : gb.toFixed(1)} 場</span>`;
+    }
+  };
+
+  const upcoming = SCHEDULE.filter(g =>
+    (g.team1 === team.name || g.team2 === team.name) && !getGameResult(g)?.winner
+  ).slice(0, 3);
+
+  card.innerHTML = `
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-3 flex-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${divBadgeColor}">${divName} 第 ${team.rank} 名</span>
+          <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-1.5">
+            <span class="text-amber-400">★</span> ${team.name}
+          </h2>
+          <span class="text-sm font-bold text-slate-300">
+            <span class="text-emerald-400">${team.w}勝</span> - <span class="text-rose-400">${team.l}負</span>
+            <span class="text-slate-400 font-mono ml-1">(${formatPct(team.pct)})</span>
+          </span>
+          <button onclick="openTeamModal('${team.name}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-borderSubtle transition">
+            對戰紀錄 ↗
+          </button>
+          <select onchange="if(this.value) togglePinTeam(this.value)" class="ml-auto sm:ml-0 bg-[#0f1422] border border-borderSubtle rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white focus:outline-none">
+            <option value="">切換隊伍...</option>
+            ${allTeams.map(t => `<option value="${t.name}" ${t.name===team.name?'selected':''}>${t.name}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-2.5 sm:p-3">
+            <div class="text-[11px] text-slate-400">距分區第 1 名</div>
+            <div class="text-base sm:text-lg font-black text-white mt-0.5 font-mono">
+              ${team.rank === 1 ? '<span class="text-goldRank">分區龍頭</span>' : `${formatGb(team.gb)} 場`}
+            </div>
+          </div>
+          <div class="bg-[#0f1422] border border-green-500/30 rounded-xl p-2.5 sm:p-3">
+            <div class="text-[11px] text-slate-400">第 6 名（直接晉級）</div>
+            <div class="text-xs sm:text-sm mt-1">${renderCutoffStatus(gbTo6, 6)}</div>
+          </div>
+          <div class="bg-[#0f1422] border border-yellow-500/30 rounded-xl p-2.5 sm:p-3">
+            <div class="text-[11px] text-slate-400">第 10 名（附加賽）</div>
+            <div class="text-xs sm:text-sm mt-1">${renderCutoffStatus(gbTo10, 10)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:w-80 bg-[#0f1422] border border-borderSubtle rounded-xl p-3 space-y-2 shrink-0">
+        <div class="text-xs font-bold text-amber-400 flex items-center justify-between">
+          <span>📅 接下來 3 場賽程</span>
+          <button onclick="jumpToUpcomingTeam('${team.name}')" class="text-[11px] text-slate-400 hover:text-white underline">查全部後續 ↗</button>
+        </div>
+        ${upcoming.length === 0
+          ? `<p class="text-xs text-slate-500 py-2">本季已無未賽場次</p>`
+          : upcoming.map(g => {
+              const opp = g.team1 === team.name ? g.team2 : g.team1;
+              return `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-borderSubtle/40 last:border-0">
+                  <div class="text-slate-400">${g.dateLabel} <span class="text-slate-500">${g.time.slice(0,5)}</span></div>
+                  <div class="font-semibold text-slate-200 flex items-center gap-1">
+                    vs ${opp}
+                    ${g.isSponsor ? '<span class="text-[10px] px-1 rounded bg-amber-500/20 text-amber-300">不計</span>' : ''}
+                  </div>
+                </div>
+              `;
+            }).join("")
+        }
+      </div>
+    </div>
+  `;
+}
+
+function togglePinTeam(teamName) {
+  appState.pinnedTeam = (appState.pinnedTeam === teamName) ? "" : teamName;
+  saveState();
+  renderStandings();
+  if (appState.pinnedTeam) showToast(`已釘選「${appState.pinnedTeam}」為我的隊伍`);
 }
 
 // ============================================================================
@@ -927,10 +1424,8 @@ function renderUpcoming() {
   const divVal = document.getElementById("upcomingDivFilter").value;
   const showSponsor = document.getElementById("upcomingShowSponsor").checked;
 
-  // All unplayed games
   const allUnplayed = SCHEDULE.filter(g => !getGameResult(g)?.winner);
 
-  // Render SOS Card if a specific official team is selected
   const sosCard = document.getElementById("upcomingSosCard");
   if (teamVal && rankMap[teamVal]) {
     const teamRemaining = allUnplayed.filter(g => g.team1 === teamVal || g.team2 === teamVal);
@@ -982,7 +1477,6 @@ function renderUpcoming() {
     sosCard.classList.add("hidden");
   }
 
-  // Filter unplayed games by criteria
   const filtered = allUnplayed.filter(g => {
     if (!showSponsor && g.isSponsor) return false;
     if (teamVal && g.team1 !== teamVal && g.team2 !== teamVal) return false;
@@ -1014,7 +1508,6 @@ function renderUpcoming() {
     return;
   }
 
-  // Group by date
   const groups = {};
   filtered.forEach(g => {
     const key = `${g.isoDate}|${g.dateLabel}|${g.week}`;
@@ -1134,286 +1627,11 @@ function saveQuickScore() {
   renderUpcoming();
   renderSchedule();
   showToast(`已登錄 ${g.id} 賽果（${winner} 勝），戰績與後續賽程已更新！`);
+  pushGamesToCloud([{ gameId: g.id, data: appState.overrides[g.id] }]);
 }
 
 // ============================================================================
 // 5B. RENDERING: SCHEDULE & METHOD 1 ONE-CLICK UPDATE
-// ============================================================================
-// 3. 100% DYNAMIC STANDINGS ENGINE
-// ============================================================================
-function computeStandings() {
-  const stats = {};
-  EAST_TEAMS.forEach(name => {
-    stats[name] = { name, div: "E", w: 0, l: 0, pf: 0, pa: 0 };
-  });
-  WEST_TEAMS.forEach(name => {
-    stats[name] = { name, div: "W", w: 0, l: 0, pf: 0, pa: 0 };
-  });
-
-  let totalOfficial = 0;
-  let totalSponsor = 0;
-
-  SCHEDULE.forEach(g => {
-    const res = getGameResult(g);
-    if (!res || !res.winner) return;
-
-    if (g.isSponsor || isSponsorMatch(g.team1, g.team2)) {
-      totalSponsor++;
-      return; // Sponsor games excluded from official standings
-    }
-
-    totalOfficial++;
-    const winner = res.winner;
-    const loser = winner === g.team1 ? g.team2 : g.team1;
-
-    if (stats[winner]) stats[winner].w++;
-    if (stats[loser]) stats[loser].l++;
-
-    const hasScores = res.s1 !== "" && res.s2 !== "" && res.s1 !== null && res.s2 !== null && !isNaN(Number(res.s1)) && !isNaN(Number(res.s2));
-    if (hasScores) {
-      const n1 = Number(res.s1);
-      const n2 = Number(res.s2);
-      if (stats[g.team1]) { stats[g.team1].pf += n1; stats[g.team1].pa += n2; }
-      if (stats[g.team2]) { stats[g.team2].pf += n2; stats[g.team2].pa += n1; }
-    }
-  });
-
-  const buildDiv = (divCode) => {
-    const list = Object.values(stats).filter(t => t.div === divCode);
-    list.forEach(t => {
-      const gp = t.w + t.l;
-      t.pct = gp > 0 ? t.w / gp : 0;
-      t.diff = t.pf - t.pa;
-    });
-    // Sort: Win% desc, Wins desc, Point Diff (PF - PA) desc
-    list.sort((a, b) => {
-      if (Math.abs(b.pct - a.pct) > 1e-9) return b.pct - a.pct;
-      if (b.w !== a.w) return b.w - a.w;
-      if (b.diff !== a.diff) return b.diff - a.diff;
-      return b.pf - a.pf;
-    });
-    const leader = list[0];
-    list.forEach((t, idx) => {
-      t.rank = idx + 1;
-      t.gb = ((leader.w - t.w) + (t.l - leader.l)) / 2;
-    });
-    return list;
-  };
-
-  // Update header badge dynamically
-  const totalLogged = totalOfficial + totalSponsor;
-  document.getElementById("dataStatusBadge").textContent =
-    `已收錄 ${totalLogged} 場真實比分 · ${totalOfficial} 正式 / ${totalSponsor} 贊助 · 截至 2026/12/10`;
-
-  return {
-    E: buildDiv("E"),
-    W: buildDiv("W")
-  };
-}
-
-function formatPct(pct) {
-  if (pct >= 1) return "1.000";
-  return pct.toFixed(3).replace(/^0/, "");
-}
-
-function formatGb(gb) {
-  if (Math.abs(gb) < 1e-9) return "-";
-  return Number.isInteger(gb) ? String(gb) : gb.toFixed(1);
-}
-
-function formatDiff(diff) {
-  if (diff > 0) return `+${diff}`;
-  return String(diff);
-}
-
-function calcRelativeGb(teamA, teamB) {
-  return ((teamB.w - teamA.w) + (teamA.l - teamB.l)) / 2;
-}
-
-// ============================================================================
-// 4. RENDERING: STANDINGS & PINNED "MY TEAM" CARD
-// ============================================================================
-function renderStandings() {
-  const standings = computeStandings();
-  const query = (document.getElementById("standingsSearch").value || "").trim().toLowerCase();
-
-  renderMyTeamCard(standings);
-  renderDivisionTable("eastTableBody", standings.E, query);
-  renderDivisionTable("westTableBody", standings.W, query);
-}
-
-function renderDivisionTable(tbodyId, teams, query) {
-  const tbody = document.getElementById(tbodyId);
-  const filtered = query
-    ? teams.filter(t => t.name.toLowerCase().includes(query))
-    : teams;
-
-  if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-xs">找不到符合「${escapeHtml(query)}」的球隊</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtered.map(t => {
-    const isPinned = appState.pinnedTeam === t.name;
-    const cutoffClass = !query && t.rank === 6 ? "cutoff-green" : (!query && t.rank === 10 ? "cutoff-yellow" : "");
-    const rankColor = t.rank === 1 ? "text-goldRank font-black" : "text-slate-400 font-semibold";
-    const rowHighlight = isPinned ? "bg-amber-500/10" : "hover:bg-cardHover/80";
-
-    return `
-      <tr class="${rowHighlight} ${cutoffClass} transition">
-        <td class="py-2.5 pl-3 pr-1 text-center ${rankColor}">${t.rank}</td>
-        <td class="py-2.5 px-1 text-center">
-          <button onclick="togglePinTeam('${t.name}')" title="${isPinned ? '取消釘選' : '釘選為我的隊伍'}" class="text-base leading-none transition ${isPinned ? 'text-amber-400 scale-110' : 'text-slate-600 hover:text-amber-300'}">
-            ${isPinned ? '★' : '☆'}
-          </button>
-        </td>
-        <td class="py-2.5 px-2">
-          <button onclick="openTeamModal('${t.name}')" class="font-semibold text-slate-100 hover:text-amber-300 transition text-left">
-            ${t.name}
-          </button>
-        </td>
-        <td class="py-2.5 px-1.5 text-center font-bold text-emerald-400">${t.w}</td>
-        <td class="py-2.5 px-1.5 text-center font-bold text-rose-400">${t.l}</td>
-        <td class="py-2.5 px-1.5 text-center font-mono text-slate-200">${formatPct(t.pct)}</td>
-        <td class="py-2.5 pl-1.5 pr-3 text-right font-mono text-slate-300">${formatGb(t.gb)}</td>
-      </tr>
-    `;
-  }).join("");
-}
-
-function renderMyTeamCard(standings) {
-  const card = document.getElementById("myTeamCard");
-  const allTeams = [...standings.E, ...standings.W];
-
-  if (!appState.pinnedTeam || !allTeams.find(t => t.name === appState.pinnedTeam)) {
-    card.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl">⭐</div>
-          <div>
-            <h2 class="text-sm sm:text-base font-bold text-white">尚未釘選「我的隊伍」</h2>
-            <p class="text-xs text-slate-400">點擊下方任何隊伍旁的 ☆，立即置頂追蹤距離第 1 名、第 6 名（直接晉級）與第 10 名（附加賽）的即時勝差！</p>
-          </div>
-        </div>
-        <select onchange="if(this.value) togglePinTeam(this.value)" class="bg-[#0f1422] border border-amber-500/50 rounded-xl px-3.5 py-2 text-sm text-amber-300 font-semibold focus:outline-none">
-          <option value="">＋ 選擇要追蹤的隊伍...</option>
-          <optgroup label="東區 (16隊)">
-            ${standings.E.map(t => `<option value="${t.name}">${t.name} (#${t.rank} | ${t.w}勝${t.l}負)</option>`).join("")}
-          </optgroup>
-          <optgroup label="西區 (15隊)">
-            ${standings.W.map(t => `<option value="${t.name}">${t.name} (#${t.rank} | ${t.w}勝${t.l}負)</option>`).join("")}
-          </optgroup>
-        </select>
-      </div>
-    `;
-    return;
-  }
-
-  const team = allTeams.find(t => t.name === appState.pinnedTeam);
-  const divList = standings[team.div];
-  const divName = team.div === "E" ? "東區" : "西區";
-  const divBadgeColor = team.div === "E" ? "bg-eastHeader text-emerald-100" : "bg-westHeader text-rose-100";
-
-  const rank6 = divList[5];
-  const rank10 = divList[9];
-  const gbTo6 = calcRelativeGb(team, rank6);
-  const gbTo10 = calcRelativeGb(team, rank10);
-
-  const renderCutoffStatus = (gb, targetRank) => {
-    if (team.rank <= targetRank) {
-      if (Math.abs(gb) < 1e-9) return `<span class="text-emerald-400 font-bold">目前在線內（平手）</span>`;
-      const lead = Math.abs(gb);
-      return `<span class="text-emerald-400 font-bold">領先 ${Number.isInteger(lead) ? lead : lead.toFixed(1)} 場</span>`;
-    } else {
-      if (Math.abs(gb) < 1e-9) return `<span class="text-amber-400 font-bold">平手（比勝率）</span>`;
-      return `<span class="text-rose-400 font-bold">落後 ${Number.isInteger(gb) ? gb : gb.toFixed(1)} 場</span>`;
-    }
-  };
-
-  // Next 3 unplayed scheduled games for this team
-  const upcoming = SCHEDULE.filter(g =>
-    (g.team1 === team.name || g.team2 === team.name) && !getGameResult(g)?.winner
-  ).slice(0, 3);
-
-  card.innerHTML = `
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="space-y-3 flex-1">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${divBadgeColor}">${divName} 第 ${team.rank} 名</span>
-          <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-1.5">
-            <span class="text-amber-400">★</span> ${team.name}
-          </h2>
-          <span class="text-sm font-bold text-slate-300">
-            <span class="text-emerald-400">${team.w}勝</span> - <span class="text-rose-400">${team.l}負</span>
-            <span class="text-slate-400 font-mono ml-1">(${formatPct(team.pct)})</span>
-          </span>
-          <button onclick="openTeamModal('${team.name}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-borderSubtle transition">
-            對戰紀錄 ↗
-          </button>
-          <select onchange="if(this.value) togglePinTeam(this.value)" class="ml-auto sm:ml-0 bg-[#0f1422] border border-borderSubtle rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white focus:outline-none">
-            <option value="">切換隊伍...</option>
-            ${allTeams.map(t => `<option value="${t.name}" ${t.name===team.name?'selected':''}>${t.name}</option>`).join("")}
-          </select>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="bg-[#0f1422] border border-borderSubtle rounded-xl p-2.5 sm:p-3">
-            <div class="text-[11px] text-slate-400">距分區第 1 名</div>
-            <div class="text-base sm:text-lg font-black text-white mt-0.5 font-mono">
-              ${team.rank === 1 ? '<span class="text-goldRank">分區龍頭</span>' : `${formatGb(team.gb)} 場`}
-            </div>
-          </div>
-          <div class="bg-[#0f1422] border border-green-500/30 rounded-xl p-2.5 sm:p-3">
-            <div class="text-[11px] text-slate-400">第 6 名（直接晉級）</div>
-            <div class="text-xs sm:text-sm mt-1">${renderCutoffStatus(gbTo6, 6)}</div>
-          </div>
-          <div class="bg-[#0f1422] border border-yellow-500/30 rounded-xl p-2.5 sm:p-3">
-            <div class="text-[11px] text-slate-400">第 10 名（附加賽）</div>
-            <div class="text-xs sm:text-sm mt-1">${renderCutoffStatus(gbTo10, 10)}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="lg:w-80 bg-[#0f1422] border border-borderSubtle rounded-xl p-3 space-y-2 shrink-0">
-        <div class="text-xs font-bold text-amber-400 flex items-center justify-between">
-          <span>📅 接下來 3 場賽程</span>
-          <button onclick="jumpToUpcomingTeam('${team.name}')" class="text-[11px] text-slate-400 hover:text-white underline">查全部後續 ↗</button>
-        </div>
-        ${upcoming.length === 0
-          ? `<p class="text-xs text-slate-500 py-2">本季已無未賽場次</p>`
-          : upcoming.map(g => {
-              const opp = g.team1 === team.name ? g.team2 : g.team1;
-              return `
-                <div class="flex items-center justify-between text-xs py-1 border-b border-borderSubtle/40 last:border-0">
-                  <div class="text-slate-400">${g.dateLabel} <span class="text-slate-500">${g.time.slice(0,5)}</span></div>
-                  <div class="font-semibold text-slate-200 flex items-center gap-1">
-                    vs ${opp}
-                    ${g.isSponsor ? '<span class="text-[10px] px-1 rounded bg-amber-500/20 text-amber-300">不計</span>' : ''}
-                  </div>
-                </div>
-              `;
-            }).join("")
-        }
-      </div>
-    </div>
-  `;
-}
-
-function togglePinTeam(teamName) {
-  appState.pinnedTeam = (appState.pinnedTeam === teamName) ? "" : teamName;
-  saveState();
-  renderStandings();
-  if (appState.pinnedTeam) showToast(`已釘選「${appState.pinnedTeam}」為我的隊伍`);
-}
-
-function jumpToTeamSchedule(teamName) {
-  document.getElementById("teamFilter").value = teamName;
-  setScheduleStatus("unplayed");
-  switchTab("schedule");
-}
-
-// ============================================================================
-// 5. RENDERING: SCHEDULE & METHOD 1 ONE-CLICK UPDATE
 // ============================================================================
 function initScheduleDropdowns() {
   const weekSel = document.getElementById("weekFilter");
@@ -1477,7 +1695,6 @@ function renderSchedule() {
     return;
   }
 
-  // Group by isoDate
   const groups = {};
   filtered.forEach(g => {
     const key = `${g.isoDate}|${g.dateLabel}|${g.week}`;
@@ -1582,12 +1799,14 @@ function setGameWinner(gameId, teamName) {
   }
   saveState();
   renderStandings();
+  renderUpcoming();
   renderSchedule();
   if (g.isSponsor) {
     showToast(`已更新友誼賽結果（贊助商場次不計入正式戰績）`, "ℹ️");
   } else {
     showToast(`已更新 ${g.id} 勝隊：${teamName}，全站戰績已重算！`);
   }
+  pushGamesToCloud([{ gameId, data: appState.overrides[gameId] }]);
 }
 
 function updateGameScore(gameId, side, val) {
@@ -1605,7 +1824,9 @@ function updateGameScore(gameId, side, val) {
   appState.overrides[gameId] = next;
   saveState();
   renderStandings();
+  renderUpcoming();
   renderSchedule();
+  if (next.winner) pushGamesToCloud([{ gameId, data: next }]);
 }
 
 function updateGameNote(gameId, noteVal) {
@@ -1614,14 +1835,17 @@ function updateGameNote(gameId, noteVal) {
   const curr = getGameResult(g) || { s1: "", s2: "", winner: "", note: "" };
   appState.overrides[gameId] = { ...curr, note: noteVal.trim() };
   saveState();
+  if (appState.overrides[gameId].winner) pushGamesToCloud([{ gameId, data: appState.overrides[gameId] }]);
 }
 
 function clearGameResult(gameId) {
   appState.overrides[gameId] = null;
   saveState();
   renderStandings();
+  renderUpcoming();
   renderSchedule();
   showToast(`已清除 ${gameId} 的比賽結果`);
+  pushGamesToCloud([{ gameId, data: null }]);
 }
 
 // ============================================================================
@@ -1829,7 +2053,6 @@ function normalizeTeamName(input) {
 }
 
 function findMatchedGame(t1, t2) {
-  // Prefer unplayed game first, then any matching game
   return SCHEDULE.find(g =>
     !getGameResult(g)?.winner &&
     ((g.team1 === t1 && g.team2 === t2) || (g.team1 === t2 && g.team2 === t1))
@@ -1918,6 +2141,7 @@ function addEmptyAiRow() {
 
 function applyAiResults() {
   let appliedCount = 0;
+  const cloudBatch = [];
 
   aiParsedRows.forEach(row => {
     if (!row.checked) return;
@@ -1925,12 +2149,14 @@ function applyAiResults() {
     if (!matched) return;
 
     const sameOrder = matched.team1 === row.team1;
-    appState.overrides[matched.id] = {
+    const record = {
       s1: sameOrder ? (row.score1 === "" ? "" : Number(row.score1)) : (row.score2 === "" ? "" : Number(row.score2)),
       s2: sameOrder ? (row.score2 === "" ? "" : Number(row.score2)) : (row.score1 === "" ? "" : Number(row.score1)),
       winner: row.winner,
       note: row.note || ""
     };
+    appState.overrides[matched.id] = record;
+    cloudBatch.push({ gameId: matched.id, data: record });
     appliedCount++;
   });
 
@@ -1941,9 +2167,11 @@ function applyAiResults() {
 
   saveState();
   renderStandings();
+  renderUpcoming();
   renderSchedule();
   switchTab("standings");
   showToast(`已成功套用 ${appliedCount} 場比賽，戰績與勝差已即時重算！`);
+  pushGamesToCloud(cloudBatch);
 }
 
 // ============================================================================
@@ -2067,6 +2295,7 @@ function importBackup(file) {
       appState.overrides = data.overrides || {};
       saveState();
       renderStandings();
+      renderUpcoming();
       renderSchedule();
       closeBackupModal();
       showToast("已成功還原戰績備份！");
@@ -2082,6 +2311,7 @@ function confirmReset() {
   saveState();
   closeResetConfirm();
   renderStandings();
+  renderUpcoming();
   renderSchedule();
   showToast("已重設為 12/10 基準（142 場真實比分）");
 }
@@ -2112,7 +2342,7 @@ function showToast(msg, icon = "✅") {
   document.getElementById("toastMsg").textContent = msg;
   el.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
 }
 
 function escapeHtml(str) {
@@ -2130,6 +2360,10 @@ window.addEventListener("DOMContentLoaded", () => {
   setUpcomingRange("future");
   setScheduleStatus("unplayed");
   renderStandings();
+  updateCloudBadge();
+  if (getActiveCloudUrl()) {
+    pullFromCloud(true);
+  }
 });
 </script>
 </body>

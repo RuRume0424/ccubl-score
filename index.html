@@ -1983,28 +1983,6 @@ function saveCustomApiKey() {
   showToast(appState.customApiKey ? "✅ 已儲存本機 Gemini API Key" : "已清除自訂 API Key");
 }
 
-async function fetchWithBackoff(url, options, maxRetries = 2, timeoutMs = 30000) {
-  let delay = 1500;
-  for (let i = 0; i <= maxRetries; i++) {
-    const controller = new AbortController();
-    aiAbortController = controller;
-    const timer = setTimeout(() => controller.abort(new Error("連線逾時（30秒）")), timeoutMs);
-
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      clearTimeout(timer);
-      if (res.ok) return res;
-      if (res.status === 429 || res.status >= 500) {
-        if (i < maxRetries) {
-          await new Promise(r => setTimeout(r, delay));
-          delay *= 2;
-          continue;
-        }
-      }
-      const errText = await res.text();
-      throw new Error(`API 錯誤 (${res.status}): ${errText.slice(0, 160)}`);
-    } catch (err) {
-      clearTimeout(timer);
 async function fetchWithBackoff(url, options, maxRetries = 1, timeoutMs = 50000) {
   let delay = 1500;
   for (let i = 0; i <= maxRetries; i++) {

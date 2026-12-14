@@ -2011,95 +2011,108 @@ async function runAiRecognition() {
   btn.disabled = true;
   btn.classList.add("opacity-60");
 
-  const prompt = `你是「中正大學籃球聯盟賽 (CCUBL)」IG 戰績貼文截圖解析專家。
-現在共有 ${aiImages.length} 張截圖，請為「每一張圖片」辨識出它正中央主貼文的 1 場比賽結果，並將隊名嚴格對應到以下標準清單：
+  const modelsToTry = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  const collectedRows = [];
+
+  try {
+    // 逐張獨立辨識，避免多圖合併時模型重複輸出或數字粘連
+    for (let idx = 0; idx < aiImages.length; idx++) {
+      const img = aiImages[idx];
+      loadingEl.innerHTML = `
+        <div class="inline-block w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-sm text-indigo-300 font-medium">正在辨識第 ${idx + 1} / ${aiImages.length} 張截圖...</p>
+      `;
+
+      const singlePrompt = `你是「中正大學籃球聯盟賽 (CCUBL)」IG 戰績貼文截圖解析專家。
+請只辨識「這 1 張圖片」中的 1 場比賽結果，並將隊名嚴格對應到以下標準清單：
 正式隊伍(31隊)：${OFFICIAL_TEAMS.join("、")}
 贊助商隊伍(2隊)：${SPONSOR_TEAMS.join("、")}
 
-重要防干擾規則（手機 IG 截圖常會在螢幕最頂端或最底端露出一點上一篇或下一篇貼文的文字）：
-1. 每張截圖只抓取「畫面正中央大字計分板」以及「緊接在該計分板正下方的 ccu.bl 賽事結果貼文說明」，**絕對不要**抓取螢幕最頂端露出的上一篇貼文文字或得分球員！
+嚴格規則：
+1. 只抓取圖片左側大字計分板的「左隊(team1)、右隊(team2)」與對應的「兩位數或三位數比賽得分(score1, score2)」，**絕對不要**把右側 IG 按讚數（如 100）或日期黏進比分裡（一般籃球得分介於 10～160 之間）。
 2. 簡稱對應提示：
-   - 圖片若寫「資工A」→「中正資工A」、「財金系所」→「中正財金」、「數學系所」→「中正數學」、「電機系所」→「中正電機」、「資管系所」→「中正資管」、「社會」→「南華社會」、「資外」→「南華資外」、「體育」→「嘉大體育」、「數中」→「嘉大數中」、「特輔」→「嘉大特輔」、「頂捷」→「頂捷(贊助)」、「大林」→「大林(贊助)」。
-3. winner 必須是 team1 或 team2 其中之一。
-4. note 請整理「該張主貼文下方」的重點得分球員（如「吳彥杰(37)、李科宏(27)」），若畫面未展開「更多」或無得分球員則回傳空字串 ""。
+   - 「資工A」→「中正資工A」、「機械A」→「中正機械A」、「法律B」→「中正法律B」、「企管B」→「中正企管B」、「生醫」→「中正生醫」、「成心」→「中正成心」、「外文」→「中正外文」、「財金系所」→「中正財金」、「數學系所」→「中正數學」、「電機系所」→「中正電機」、「資管系所」→「中正資管」、「社會」→「南華社會」、「資外」→「南華資外」、「體育」→「嘉大體育」、「數中」→「嘉大數中」、「特輔」→「嘉大特輔」、「頂捷」→「頂捷(贊助)」、「大林」→「大林(贊助)」。
+3. winner 必須是 team1 或 team2 其中之一（分數較高者）。
+4. note 請整理右側貼文內文的重點得分球員（如「吳彥杰(24)、李科宏(18)」），若無則回傳空字串 ""。
 
-請嚴格回傳 JSON 陣列。`;
+請只回傳包含 1 個物件的 JSON 陣列。`;
 
-  const modelsToTry = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+      const payload = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: singlePrompt },
+            { inlineData: { mimeType: img.mime, data: img.base64 } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                team1: { type: "STRING" },
+                team2: { type: "STRING" },
+                score1: { type: "INTEGER" },
+                score2: { type: "INTEGER" },
+                winner: { type: "STRING" },
+                note: { type: "STRING" }
+              },
+              required: ["team1", "team2", "score1", "score2", "winner"]
+            }
+          }
+        }
+      };
 
-  const parts = [{ text: prompt }];
-  aiImages.forEach(img => {
-    parts.push({ inlineData: { mimeType: img.mime, data: img.base64 } });
-  });
-
-  const payload = {
-    contents: [{
-      role: "user",
-      parts: parts
-    }],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "ARRAY",
-        items: {
-          type: "OBJECT",
-          properties: {
-            team1: { type: "STRING" },
-            team2: { type: "STRING" },
-            score1: { type: "NUMBER" },
-            score2: { type: "NUMBER" },
-            winner: { type: "STRING" },
-            note: { type: "STRING" }
-          },
-          required: ["team1", "team2", "winner"]
+      let response = null;
+      let lastErr = null;
+      for (const modelName of modelsToTry) {
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithBackoff(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }, 2);
+          if (response && response.ok) break;
+        } catch (e) {
+          lastErr = e;
+          if (!String(e.message).includes("(404)")) throw e;
         }
       }
-    }
-  };
+      if (!response || !response.ok) throw lastErr || new Error("所有模型皆無法呼叫");
 
-  try {
-    let response = null;
-    let lastErr = null;
-    for (const modelName of modelsToTry) {
-      try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        response = await fetchWithBackoff(apiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }, 2);
-        if (response && response.ok) break;
-      } catch (e) {
-        lastErr = e;
-        if (!String(e.message).includes("(404)")) throw e;
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+      const parsed = JSON.parse(rawText);
+      const firstItem = Array.isArray(parsed) ? parsed[0] : parsed;
+
+      if (firstItem && firstItem.team1 && firstItem.team2) {
+        const t1 = normalizeTeamName(firstItem.team1);
+        const t2 = normalizeTeamName(firstItem.team2);
+        const sponsor = isSponsorMatch(t1, t2);
+        const s1 = Number.isFinite(Number(firstItem.score1)) && Number(firstItem.score1) <= 250 ? Number(firstItem.score1) : "";
+        const s2 = Number.isFinite(Number(firstItem.score2)) && Number(firstItem.score2) <= 250 ? Number(firstItem.score2) : "";
+        let w = normalizeTeamName(firstItem.winner);
+        if (w !== t1 && w !== t2) {
+          w = (Number(s2) > Number(s1)) ? t2 : t1;
+        }
+        collectedRows.push({
+          checked: true,
+          team1: t1,
+          team2: t2,
+          score1: s1,
+          score2: s2,
+          winner: w,
+          note: firstItem.note || "",
+          isSponsor: sponsor
+        });
       }
     }
-    if (!response || !response.ok) throw lastErr || new Error("所有模型皆無法呼叫");
 
-    const data = await response.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-    const parsed = JSON.parse(rawText);
-
-    aiParsedRows = (Array.isArray(parsed) ? parsed : []).map(item => {
-      const t1 = normalizeTeamName(item.team1);
-      const t2 = normalizeTeamName(item.team2);
-      const sponsor = isSponsorMatch(t1, t2);
-      let w = normalizeTeamName(item.winner);
-      if (w !== t1 && w !== t2) {
-        w = (Number(item.score2) > Number(item.score1)) ? t2 : t1;
-      }
-      return {
-        checked: true,
-        team1: t1,
-        team2: t2,
-        score1: item.score1 ?? "",
-        score2: item.score2 ?? "",
-        winner: w,
-        note: item.note || "",
-        isSponsor: sponsor
-      };
-    });
-
+    aiParsedRows = collectedRows;
     renderAiParsedRows();
     if (aiParsedRows.length > 0) {
       showToast(`AI 成功辨識出 ${aiParsedRows.length} 場比賽！請核對後套用`);

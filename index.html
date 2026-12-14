@@ -2025,7 +2025,7 @@ async function runAiRecognition() {
 
 請嚴格回傳 JSON 陣列。`;
 
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const modelsToTry = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 
   const parts = [{ text: prompt }];
   aiImages.forEach(img => {
@@ -2058,11 +2058,24 @@ async function runAiRecognition() {
   };
 
   try {
-    const response = await fetchWithBackoff(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+    let response = null;
+    let lastErr = null;
+    for (const modelName of modelsToTry) {
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        response = await fetchWithBackoff(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }, 2);
+        if (response && response.ok) break;
+      } catch (e) {
+        lastErr = e;
+        if (!String(e.message).includes("(404)")) throw e;
+      }
+    }
+    if (!response || !response.ok) throw lastErr || new Error("所有模型皆無法呼叫");
+
     const data = await response.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
     const parsed = JSON.parse(rawText);

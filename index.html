@@ -369,6 +369,9 @@
               <button id="aiParseBtn" onclick="runAiRecognition()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow flex items-center justify-center gap-2">
                 <span>✨</span> 開始 AI 辨識戰績
               </button>
+              <button id="aiStopBtn" onclick="abortAiRecognition()" class="hidden px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
+                停止
+              </button>
               <button onclick="clearAiImage()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">
                 清除
               </button>
@@ -544,7 +547,6 @@
 // ============================================================================
 // 1. CLOUD CONFIG, DIVISIONS, TEAMS, COMPLETE 256-GAME SCHEDULE & 146 REAL RESULTS
 // ============================================================================
-// 👇 已綁定你的 Google Apps Script 雲端同步網址，上傳覆蓋 GitHub 後全聯盟就會自動同步！
 const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbxruGeW8v5S34p2uIJG3jYptkVsxev_6cFYoYYNnmdeJsbDK6NvS2sA5_Nr0GelbGos7A/exec";
 const DEFAULT_GEMINI_KEY = "";
 
@@ -856,6 +858,7 @@ let upcomingRange = "future"; // future | today | dec | spring | makeup
 let quickScoreGameId = null;
 let aiImages = []; // Array<{ base64: string, mime: string, preview: string }>
 let aiParsedRows = [];
+let aiAbortController = null;
 
 function loadState() {
   try {
@@ -864,15 +867,12 @@ function loadState() {
       const parsed = JSON.parse(raw);
       appState.pinnedTeam = parsed.pinnedTeam || "";
       appState.overrides = parsed.overrides || {};
-      appState.customApiKey = parsed.customApiKey || DEFAULT_GEMINI_KEY;
+      appState.customApiKey = parsed.customApiKey || "";
       appState.cloudUrl = parsed.cloudUrl || "";
       appState.adminPassword = parsed.adminPassword || "";
-    } else {
-      appState.customApiKey = DEFAULT_GEMINI_KEY;
     }
   } catch (e) {
     console.warn("Failed to load state:", e);
-    appState.customApiKey = DEFAULT_GEMINI_KEY;
   }
 }
 
@@ -1955,11 +1955,19 @@ function renderAiThumbnails() {
 }
 
 function clearAiImage() {
+  abortAiRecognition();
   aiImages = [];
   aiParsedRows = [];
   document.getElementById("aiFileInput").value = "";
   document.getElementById("aiThumbGrid").innerHTML = "";
   document.getElementById("aiPreviewContainer").classList.add("hidden");
+}
+
+function abortAiRecognition() {
+  if (aiAbortController) {
+    aiAbortController.abort();
+    aiAbortController = null;
+  }
 }
 
 function toggleApiKeyInput() {
@@ -1975,20 +1983,33 @@ function saveCustomApiKey() {
   showToast("已儲存自訂 API Key");
 }
 
-async function fetchWithBackoff(url, options, maxRetries = 4) {
-  let delay = 1000;
+async function fetchWithBackoff(url, options, maxRetries = 2, timeoutMs = 18000) {
+  let delay = 1500;
   for (let i = 0; i <= maxRetries; i++) {
-    const res = await fetch(url, options);
-    if (res.ok) return res;
-    if (res.status === 429 || res.status >= 500) {
-      if (i < maxRetries) {
-        await new Promise(r => setTimeout(r, delay));
-        delay *= 2;
-        continue;
+    const controller = new AbortController();
+    aiAbortController = controller;
+    const timer = setTimeout(() => controller.abort(new Error("連線逾時（18秒），自動切換備援模型")), timeoutMs);
+
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) return res;
+      if (res.status === 429 || res.status >= 500) {
+        if (i < maxRetries) {
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+          continue;
+        }
       }
+      const errText = await res.text();
+      throw new Error(`API 錯誤 (${res.status}): ${errText.slice(0, 140)}`);
+    } catch (err) {
+      clearTimeout(timer);
+      if (err.name === "AbortError") {
+        throw new Error("請求已逾時或手動中止");
+      }
+      throw err;
     }
-    const errText = await res.text();
-    throw new Error(`API 錯誤 (${res.status}): ${errText.slice(0, 120)}`);
   }
 }
 
@@ -2005,22 +2026,23 @@ async function runAiRecognition() {
   const loadingEl = document.getElementById("aiLoadingState");
   const listEl = document.getElementById("aiParsedList");
   const btn = document.getElementById("aiParseBtn");
+  const stopBtn = document.getElementById("aiStopBtn");
 
   loadingEl.classList.remove("hidden");
   listEl.innerHTML = "";
   btn.disabled = true;
   btn.classList.add("opacity-60");
+  stopBtn.classList.remove("hidden");
 
-  const modelsToTry = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  const modelsToTry = ["gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.0-flash"];
   const collectedRows = [];
 
   try {
-    // 逐張獨立辨識，避免多圖合併時模型重複輸出或數字粘連
     for (let idx = 0; idx < aiImages.length; idx++) {
       const img = aiImages[idx];
       loadingEl.innerHTML = `
         <div class="inline-block w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-sm text-indigo-300 font-medium">正在辨識第 ${idx + 1} / ${aiImages.length} 張截圖...</p>
+        <p class="text-sm text-indigo-300 font-medium">正在快速辨識第 ${idx + 1} / ${aiImages.length} 張截圖...</p>
       `;
 
       const singlePrompt = `你是「中正大學籃球聯盟賽 (CCUBL)」IG 戰績貼文截圖解析專家。
@@ -2075,11 +2097,13 @@ async function runAiRecognition() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
-          }, 2);
+          }, 1, 18000);
           if (response && response.ok) break;
         } catch (e) {
           lastErr = e;
-          if (!String(e.message).includes("(404)")) throw e;
+          const msg = String(e.message || "");
+          if (msg.includes("(404)") || msg.includes("逾時")) continue;
+          throw e;
         }
       }
       if (!response || !response.ok) throw lastErr || new Error("所有模型皆無法呼叫");
@@ -2123,12 +2147,14 @@ async function runAiRecognition() {
     console.error(err);
     document.getElementById("apiKeyPanel").classList.remove("hidden");
     listEl.innerHTML = `<div class="p-4 rounded-xl bg-rose-950/50 border border-rose-700 text-xs text-rose-200">
-      辨識失敗：${escapeHtml(err.message)}<br/>若金鑰無效或額度已滿，請點擊上方「免費申請 ↗」更換新的 Gemini API Key（通常以 <code class="text-amber-300">AIzaSy...</code> 開頭）。
+      辨識失敗：${escapeHtml(err.message)}<br/>若金鑰無效、網路受阻或額度已滿，請確認上方 Gemini API Key（通常以 <code class="text-amber-300">AIzaSy...</code> 開頭），或直接點擊右上角「＋ 手動補列」。
     </div>`;
   } finally {
+    aiAbortController = null;
     loadingEl.classList.add("hidden");
     btn.disabled = false;
     btn.classList.remove("opacity-60");
+    stopBtn.classList.add("hidden");
   }
 }
 
